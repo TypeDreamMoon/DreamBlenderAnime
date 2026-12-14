@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dream · 搭建整套二次元角色"
+  short_description: "在 Blender 中搭建整套二次元角色，按参考逐步检查模型与实际交付范围"
+  default_prompt: "请用 $dream-blender-anime-character 自动完成这套角色的建模与实测。已有素体就冻结比例，优先完成我指定的服装，给我可编辑工程和多视图。"

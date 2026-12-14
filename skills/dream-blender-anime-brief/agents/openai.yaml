@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dream · 开工访谈"
+  short_description: "审阅角色参考和已有设计，找出影响制作的歧义并一次问清"
+  default_prompt: "请用 $dream-blender-anime-brief 根据现有图片判断缺哪些视角，帮我定换装目标。"

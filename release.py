@@ -1,0 +1,49 @@
+"""Build a reproducible offline source bundle from an explicit allowlist."""
+from pathlib import Path
+import argparse,ast,hashlib,json,re,zipfile
+ROOT=Path(__file__).resolve().parent
+NAMES='brief planning art-direction consistency character reference review head hair body clothing accessories geometry material uv rig delivery ue'.split()
+TOOLS='workflow audit_body audit_hair build_panels check_front check_head check_seams dream forms inspect_rig mannequin match_views outfits render_views studio wardrobe'.split()
+REFS={'body':'form checks','character':'tools','clothing':'checks fit','hair':'checks hairmesh shape','head':'details shape tools'}
+def bundle():
+    allowed=['README.md','install.py','dream.py','release.py','tests/smoke.py','tests/fixture.py','.gitignore','.gitattributes']
+    for name in NAMES:
+        folder='skills/dream-blender-anime-'+name+'/'
+        allowed.extend([folder+'SKILL.md',folder+'agents/openai.yaml'])
+        allowed.extend(folder+'references/'+f+'.md' for f in REFS.get(name,'').split())
+        if name=='character':
+            allowed.extend(folder+'examples/'+k+'.json' for k in ('base','cardigan','rows','utility'))
+            allowed.extend(folder+'tools/'+t+'.py' for t in TOOLS)
+    entries={}
+    for name in allowed:
+        path=ROOT/name
+        if path.is_symlink() or not path.resolve().is_relative_to(ROOT):raise ValueError(name)
+        s=path.read_text(encoding='utf-8-sig')
+        if path.suffix=='.py':ast.parse(s)
+        if path.suffix=='.json':json.loads(s)
+        if path.name=='SKILL.md' and ('name: '+path.parent.name+'\n') not in s:raise ValueError('name mismatch '+name)
+        if path.suffix=='.yaml' and '$'+path.parents[1].name+' ' not in s:raise ValueError('prompt mismatch '+name)
+        if path.suffix=='.md':
+            for target in re.findall(r'\]\(([^)#]+)(?:#[^)]*)?\)',s):
+                linked=(path.parent/target).resolve().relative_to(ROOT).as_posix()
+                if linked not in allowed and not any(n.startswith(linked+'/') for n in allowed):
+                    raise ValueError('unbundled link '+name+' '+target)
+        if re.search(r'(?i)(?:\b[a-z]:[/\\]|/(?:Users|home)/[\w. -]+/)',s):raise ValueError('local path '+name)
+        entries[name]=s.encode('utf-8')
+    return entries
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--out',type=Path,required=True)
+    f=p.parse_args().out
+    contents=bundle()
+    f.parent.mkdir(parents=True,exist_ok=True)
+    with zipfile.ZipFile(f,'x') as z:
+        for name,value in sorted(contents.items()):
+            info=zipfile.ZipInfo('DreamBlenderAnime/'+name)
+            info.compress_type=zipfile.ZIP_DEFLATED
+            info.create_system=3
+            info.external_attr=0o100644<<16
+            z.writestr(info,value)
+    with zipfile.ZipFile(f) as z:
+        if z.testzip() or len(z.infolist())!=len(contents):raise RuntimeError('bad archive')
+    print(len(contents),'files',hashlib.sha256(f.read_bytes()).hexdigest(),f)

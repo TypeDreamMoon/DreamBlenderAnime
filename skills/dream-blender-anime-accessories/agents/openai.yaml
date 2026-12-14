@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dream · 制作配件并检查附着"
+  short_description: "在 Blender 中制作配件并检查附着，按参考逐步检查模型与实际交付范围"
+  default_prompt: "请用 $dream-blender-anime-accessories 按我给的工程和参考制作配件并检查附着，回看相关视角并说明实测结果。"

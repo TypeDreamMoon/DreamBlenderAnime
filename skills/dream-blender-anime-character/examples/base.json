@@ -1,0 +1,15 @@
+{
+  "style": "sailor",
+  "shoulder_shape": "auto",
+  "ease_mm": 8,
+  "length": 1.0,
+  "hem_flare": 1.0,
+  "hair_length": 0.96,
+  "eye_scale": 1.0,
+  "hair_color": "29334D",
+  "inner_color": "578C9A",
+  "iris_color": "398799",
+  "fabric_color": "344363",
+  "trim_color": "F0EAE1",
+  "accent_color": "C35652"
+}

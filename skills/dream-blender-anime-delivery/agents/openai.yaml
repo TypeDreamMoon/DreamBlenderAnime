@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dream · 复开验收并打包交付"
+  short_description: "在 Blender 中复开验收并打包交付，按参考逐步检查模型与实际交付范围"
+  default_prompt: "请用 $dream-blender-anime-delivery 按我给的工程和参考复开验收并打包交付，回看相关视角并说明实测结果。"

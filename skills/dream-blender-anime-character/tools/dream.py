@@ -1,0 +1,92 @@
+"""Run in Python 3.10+. All geometry and rendering happens in a fresh Blender process."""
+import os, sys, json, subprocess, argparse, shutil
+from pathlib import Path
+
+HERE=Path(__file__).resolve().parent
+EXAMPLES=HERE.parent/'examples'
+STYLES=('sailor','cardigan','utility','trench')
+def binary(given):
+    exe=given or os.getenv('BLENDER_BIN') or shutil.which('blender')
+    if not exe:
+        candidates=[Path('/Applications/Blender.app/Contents/MacOS/Blender')]
+        if os.name=='nt':
+            roots=[Path(os.environ[k]) for k in ('ProgramW6432','ProgramFiles') if k in os.environ]
+            # Check standard install directories on local fixed volumes, including non-system drives.
+            import ctypes,string,re
+            get_type=ctypes.windll.kernel32.GetDriveTypeW
+            get_type.argtypes=[ctypes.c_wchar_p]
+            roots+=[Path(letter+':/Program Files') for letter in string.ascii_uppercase
+                    if get_type(letter+':'+chr(92))==3]
+            def version(path):
+                return tuple(map(int,re.findall(r'\d+',path.parent.name)))
+            for root in dict.fromkeys(roots):
+                candidates+=sorted((root/'Blender Foundation').glob('Blender [0-9]*/blender.exe'),key=version,reverse=True)
+        exe=next((p for p in candidates if p.is_file()),None)
+    if not exe or not Path(exe).is_file():
+        raise SystemExit('Blender not found. Set BLENDER_BIN or pass --blender <executable>.')
+    return str(Path(exe).absolute())
+
+def main():
+    p=argparse.ArgumentParser(description='Dream • Blender anime character workshop')
+    p.add_argument('action',choices=('doctor','demo','outfit','audit','export'))
+    p.add_argument('--blender',help='path to stock blender executable')
+    p.add_argument('--out',type=Path,help='new or empty output folder')
+    p.add_argument('--input',type=Path,help='Y-up OBJ or saved .blend')
+    p.add_argument('--body',help='exact name of one evaluated A-pose body mesh in .blend')
+    p.add_argument('--axis',choices=['Y','Z'],default='Y',help='OBJ up axis, front +Z or -Y')
+    p.add_argument('--style',choices=STYLES)
+    p.add_argument('--config',type=Path,help='JSON settings, see examples')
+    p.add_argument('--outfit-only',action='store_true',help='export only drafted garment groups')
+    p.add_argument('--format',choices=['glb','fbx'],default='glb')
+    p.add_argument('--views',choices=['none','front','all'],default='all')
+    p.add_argument('--size',type=int,default=900,help='pixel height')
+    p.add_argument('--overlaps',action='store_true',help='per-object positive-area UV overlap scan')
+    p.add_argument('--pair',nargs=2,action='append',default=[],help='check evaluated object pair for contact')
+    a=p.parse_args()
+    if a.outfit_only and a.action!='export':p.error('--outfit-only needs export')
+    if not 128<=a.size<=4096:p.error('size should be between 128 and 4096')
+    if a.action not in ('doctor','demo'):
+        if not a.input or not a.input.is_file():p.error('provide an existing --input')
+        a.input=a.input.resolve()
+        if a.input.suffix.lower() not in (('.blend','.obj') if a.action=='outfit' else ('.blend',)):p.error('unexpected input extension')
+        if a.action=='outfit' and a.input.suffix.lower()=='.blend' and not a.body:p.error('name the --body mesh explicitly')
+    elif a.input:p.error('unexpected input')
+    cfg=json.loads((EXAMPLES/'base.json').read_text(encoding='utf-8-sig'))
+    if a.config:
+        custom=json.loads(a.config.read_text(encoding='utf-8-sig'))
+        if not isinstance(custom,dict) or custom.keys()-cfg.keys():p.error('unsupported config fields')
+        cfg.update(custom)
+    if cfg['shoulder_shape'] not in ('auto','tailored','soft'):p.error('unknown shoulder_shape')
+    if a.style:cfg['style']=a.style
+    if cfg['style'] not in STYLES:p.error('unknown style')
+    for k,v in cfg.items():
+        if k.endswith('_color') and (not isinstance(v,str) or len(v)!=6 or any(c not in '0123456789abcdefABCDEF' for c in v)):
+            p.error(k+' requires six hex digits')
+    for k,lo,hi in [('ease_mm',2,30),('length',.7,1.25),('hair_length',.5,1.15),('eye_scale',.76,1.16),('hem_flare',.8,1.4)]:
+        if not isinstance(cfg[k],(int,float)) or not lo<=cfg[k]<=hi:p.error(f'{k} outside {lo}..{hi}')
+    exe=binary(a.blender)
+    def run(job,path=None):
+        cmd=[exe,'--background','--factory-startup','--disable-autoexec']
+        if path:cmd.append(str(path))
+        cmd+=['--python-exit-code','9','--python',str(HERE/'studio.py'),'--',json.dumps(job,ensure_ascii=True,default=str)]
+        subprocess.run(cmd,check=True)
+    if a.action=='doctor':
+        run({'action':'doctor'})
+        return
+    if not a.out:p.error('provide --out')
+    a.out=a.out.resolve()
+    if a.out.exists() and (not a.out.is_dir() or any(a.out.iterdir())):p.error('refusing to mix or overwrite existing results')
+    a.out.mkdir(parents=True,exist_ok=True)
+    job={**vars(a),'settings':cfg}
+    job.pop('blender')
+    scene=a.input if a.input and a.input.suffix.lower()=='.blend' else None
+    if a.action in ('demo','outfit'):
+        run(job,scene)
+        scene=a.out/'character.blend'
+        if not scene.is_file():raise SystemExit('missing output scene')
+        job.update(action='audit',expected=True)
+    run(job,scene)
+    for f in ['audit.json']+(['character.'+a.format] if a.action=='export' else []):
+        if not (a.out/f).stat().st_size:raise SystemExit('empty output '+f)
+    print('Results:',a.out)
+if __name__=='__main__':main()

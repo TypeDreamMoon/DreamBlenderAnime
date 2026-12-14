@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dream · 角色计划书"
+  short_description: "按角色接续制作计划，记录已定资产、各阶段证据和下一步"
+  default_prompt: "请用 $dream-blender-anime-planning 整理这个角色的进度和反馈，让下一套衣服可以接着做。"

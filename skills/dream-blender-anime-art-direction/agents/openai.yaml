@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dream · 角色美术判断"
+  short_description: "对照角色设定判断比例、形状转折、疏密与不同观看距离的表现"
+  default_prompt: "请用 $dream-blender-anime-art-direction 看全身和局部，指出影响角色辨识度最大的造型差异。"

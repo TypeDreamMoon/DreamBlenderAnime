@@ -1,0 +1,77 @@
+# Dream Blender Anime
+
+把角色制作拆成 18 个可组合的 Skill，共用一套本地 Blender 工具。拿到角色图跑全流程，用 `$dream-blender-anime-character`。已有素体只换衣服，用 `$dream-blender-anime-clothing`。
+
+**一键能到哪一步**　脚本能生成可编辑的参数化静态初稿，保存后重新打开，输出四视图与检查报告。指定原画的比例解读、版型细化、穿插修正由助手使用 Skill 在项目副本里完成。脚本没有图像识别模型。成品还需要审美复核、UV 整理、绑定和动作测试。
+
+## 2.0 的使用方式
+
+把角色原图和希望保留的工程一起提供。助手先检查姿态、遮挡和参考冲突，按需集中问一次。可直接回复「按推荐来，标准精度，必要时补图，先做静态」。每名角色一份 CHARACTER.md，续作时带上这份记录。具体版型在项目里编写或复用，分享包不含任何角色私有资产。要复现定制服装需另带角色工程和版型源码。
+
+已经装过原版 1.0、2.0.0 或 2.0.1 时先运行 `python install.py --upgrade --check`，再运行 `python install.py --upgrade`。安装器只替换指纹匹配的原版，在技能目录旁备份。发现自行修改的版本会停止，保留自定义内容后手动合并。
+
+## 发给朋友怎么用
+
+解压后进入包含本文件的文件夹。在有 Python 3.10+ 和 Blender 4.5 的电脑上运行以下命令。Windows 原版 Blender 4.5.3 已实测。主流程使用 Python 标准库和 Blender 自带模块，无需安装额外插件或专用编辑器。
+
+```text
+python install.py --check
+python install.py
+python dream.py doctor
+python dream.py demo --out output/first --overlaps
+```
+
+安装器将全部 Skill 放在 `$CODEX_HOME/skills`，未设置时使用 `~/.codex/skills`。可以用 `--dest` 直接指定技能目录。重复安装跳过相同内容，发现同名差异会停止。命令行独立使用可跳过安装。
+
+找不到 Blender 时，给每条建模命令加 `--blender "Blender可执行文件的完整路径"`，或设置当前会话的 `BLENDER_BIN`。优先使用与输入文件版本相同或更新的 Blender。渲染需要可用的图形环境，纯数据检查用 `--views none`。每次指定新的输出目录，避免覆盖之前的结果。
+
+安装后在新会话里附上自己的原图和工程，任选一句开始。
+
+> $dream-blender-anime-character 按附件自动做一版可编辑的二次元角色。先看原图，锁定主要比例和配色，做完自己转四面检查并继续修，给我工程、实拍图和没通过的地方。
+
+> $dream-blender-anime-clothing 用附件里已定的 A 姿素体和服装参考换装。保留头、身体、发型、骨架和原文件，单独做衣服。先确认大轮廓，再检查领口、肩袖、手腕、腰带、下摆和鞋底。修完复开验收。
+
+> $dream-blender-anime-character 先只看参考。帮我按原图整理正侧背和缺少的斜视图，标明推断部位，先别改模型。
+
+## 已有素体试衣
+
+需要从颈口到脚底的单个 A 姿身体，去掉头、发、服装与其他物体。OBJ 默认 Y 向上、正面朝 +Z，Z 向上且朝 -Y 时加 `--axis Z`。Blender 工程用 Z 向上且朝 -Y 的网格并指定对象名。更多输入限制见 [工具手册](skills/dream-blender-anime-character/references/tools.md)。
+
+```text
+python dream.py outfit --input body.obj --style sailor --out output/sailor --overlaps
+python dream.py outfit --input source.blend --body Body --style trench --out output/coat
+python skills/dream-blender-anime-character/tools/outfits.py --input body.obj --out output/wardrobe
+```
+
+第三条默认依次生成水手服、机能外套、开衫。可加 `--styles cardigan trench` 自选。批量命令使用随包的款式配色，单次命令可加 `--config skills/dream-blender-anime-character/examples/cardigan.json`。在 [examples](skills/dream-blender-anime-character/examples) 复制一份改色板、松量与长度。不要直接修改安装目录里的模板。
+
+**保留原角色**　试衣结果里的 Fit.Body 是只用于对位的灰模副本，不含原始骨架、贴图、UV 或表情。回到原工程的工作副本，按原世界坐标追加 Dream.Outfit、Dream.Details 与 Dream.Footwear 集合。在 DCC 内先裁袖窿、连接肩袖，处理被服装覆盖的内层与权重，再做动态试穿。只导衣服可加 `--outfit-only`。
+
+```text
+python dream.py audit --input output/sailor/character.blend --out output/check --overlaps
+python dream.py export --input output/sailor/character.blend --format glb --outfit-only --out output/exchange
+```
+
+## 目录与职责
+
+| 要做什么 | 指定的 Skill 后缀 | 应该看到的结果 |
+| --- | --- | --- |
+| 开工与接续 | [brief](skills/dream-blender-anime-brief/SKILL.md) · [planning](skills/dream-blender-anime-planning/SKILL.md) | 参考缺口、关键取舍、每角色计划书 |
+| 造型与复查 | [art-direction](skills/dream-blender-anime-art-direction/SKILL.md) · [consistency](skills/dream-blender-anime-consistency/SKILL.md) | 三档远近、同机位轮廓和未参与调形的视角 |
+| 自动跑整角 | [character](skills/dream-blender-anime-character/SKILL.md) | 输入、冻结项、可编辑工程与实测范围 |
+| 定稿与校准 | [reference](skills/dream-blender-anime-reference/SKILL.md) · [review](skills/dream-blender-anime-review/SKILL.md) | 注册基准、独立检查点与同机位回看 |
+| 角色本体 | [head](skills/dream-blender-anime-head/SKILL.md) · [body](skills/dream-blender-anime-body/SKILL.md) · [hair](skills/dream-blender-anime-hair/SKILL.md) | 头身、掌足、分层发束与斜角检查 |
+| 换装 | [clothing](skills/dream-blender-anime-clothing/SKILL.md) · [accessories](skills/dream-blender-anime-accessories/SKILL.md) | 试穿、贴合与附着关系 |
+| 校形与外观 | [geometry](skills/dream-blender-anime-geometry/SKILL.md) · [uv](skills/dream-blender-anime-uv/SKILL.md) · [material](skills/dream-blender-anime-material/SKILL.md) | 分离几何、法线与贴图根因 |
+| 形变与交接 | [rig](skills/dream-blender-anime-rig/SKILL.md) · [ue](skills/dream-blender-anime-ue/SKILL.md) · [delivery](skills/dream-blender-anime-delivery/SKILL.md) | 动作实测、回导与可移植性说明 |
+
+所有名字以 `dream-blender-anime-` 开头。所有建模工具在 [character/tools](skills/dream-blender-anime-character/tools) 共用，安装时保留相邻目录关系。根目录的 dream.py 只是快捷入口。完整用法见 [工具手册](skills/dream-blender-anime-character/references/tools.md)。
+
+## 自测和分享
+
+```text
+python tests/smoke.py --blender "Blender可执行文件的完整路径" --out .tmp/verify
+python release.py --out dist/DreamBlenderAnime.zip
+```
+
+自测会在指定的新目录内隔离安装，检查出图、拒绝覆盖、几何和 UV 样例、动作采样、试衣与 GLB / FBX 回导。打包器按文件清单输出，不包含测试结果、模型、第三方插件或本地项目。对外分享前确认素材授权。
