@@ -1,7 +1,8 @@
-"""Measure matched open edges on evaluated garment panels. Background Blender only."""
+"""Track open edges across evaluated meshes from a fixed correspondence frame."""
 import argparse
 import json
 import math
+from itertools import chain
 import sys
 
 import bpy
@@ -74,7 +75,7 @@ def match(a, b, radius):
         if other:
             pairs.extend(zip(corners, other if u < v else other[::-1]))
     if not pairs:
-        raise ValueError("No matched edges at the first sample. Check object names, pose and units.")
+        raise ValueError("No matched edges at the binding frame. Check object names, pose and units.")
     return np.asarray(pairs, dtype=int).T
 
 
@@ -84,15 +85,22 @@ def measure(options):
     first, last = options.frames or (original[0], original[0])
     if first > last or options.match_mm <= 0:
         raise ValueError("Expected an increasing frame range and a positive matching radius.")
+    bind = first if options.bind_frame is None else options.bind_frame
+    if not -1048574 <= min(bind, first) <= max(bind, last) <= 1048574:
+        raise ValueError("Frame outside Blender range.")
     names = {name for pair in options.pair for name in pair}
     topology, links, reports = {}, [], []
-    mm = 1000.0 * scene.unit_settings.scale_length
+    mm = options.mm_per_unit if options.mm_per_unit is not None else 1000.0 * scene.unit_settings.scale_length
+    if not math.isfinite(mm) or mm <= 0:
+        raise ValueError("Expected a finite positive number of millimeters per Blender unit.")
     try:
-        for frame in range(first, last + 1):
+        # Matching on the first posed sample can silently drop already separated edges.
+        frames = range(first, last + 1)
+        for frame in frames if bind == first else chain([bind], frames):
             scene.frame_set(frame)
             deps = bpy.context.evaluated_depsgraph_get()
             current = {n: sample(n, deps, mm) for n in names}
-            if frame == first:
+            if not links:
                 topology = {n: data[1] for n, data in current.items()}
                 for x, y in options.pair:
                     if x == y:
@@ -101,7 +109,10 @@ def measure(options):
                     count = len(links[-1][0]) // 2
                     if options.expect_edges is not None and count != options.expect_edges:
                         raise ValueError(f"{x} / {y}: matched {count}, expected {options.expect_edges} edges")
-                    reports.append(dict(objects=[x, y], matched_edges=count))
+                    unique = len(np.unique(current[x][2][links[-1][0]]))
+                    reports.append(dict(objects=[x, y], matched_edges=count, matched_vertices=unique))
+                if bind != first:
+                    continue
             for name, data in current.items():
                 if data[1] != topology[name]:
                     raise ValueError(f"Topology changed at {frame}: {name}")
@@ -115,10 +126,12 @@ def measure(options):
                 for key, values in (("gap_mm", delta), ("angle_deg", angle)):
                     k = int(values.argmax())
                     if key not in report or values[k] > report[key]["max"]:
-                        report[key] = dict(max=float(values[k]), frame=frame, vertices=[int(v[k]), int(w[k])])
+                        # Each edge has two corners. Keep split normals at shared vertices.
+                        report[key] = dict(max=float(values[k]), frame=frame, vertices=[int(v[k]), int(w[k])],
+                                           corner_median_at_peak=float(np.median(values)))
     finally:
         scene.frame_set(original[0], subframe=original[1])
-    print("SEAM_REPORT " + json.dumps(dict(frames=[first, last], mm_per_unit=mm, pairs=reports),
+    print("SEAM_REPORT " + json.dumps(dict(frames=[first, last], bind_frame=bind, mm_per_unit=mm, pairs=reports),
                                       ensure_ascii=False), flush=True)
     for key, limit in (("gap_mm", options.max_gap_mm), ("angle_deg", options.max_angle_deg)):
         if limit is not None and any(r[key]["max"] > limit for r in reports):
@@ -131,6 +144,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pair", nargs=2, action="append", required=True, metavar=("A", "B"))
     parser.add_argument("--frames", nargs=2, type=int, metavar=("FIRST", "LAST"))
+    parser.add_argument("--bind-frame", type=int, help="match open edges here before sampling, default first sample")
+    parser.add_argument("--mm-per-unit", type=float, help="override scene scale with calibrated mm per Blender unit")
     parser.add_argument("--match-mm", type=float, default=0.02)
     parser.add_argument("--expect-edges", type=int)
     parser.add_argument("--max-gap-mm", type=float)

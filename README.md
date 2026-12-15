@@ -1,14 +1,14 @@
 # Dream Blender Anime
 
-把角色制作拆成 18 个可组合的 Skill，共用一套本地 Blender 工具。拿到角色图跑全流程，用 `$dream-blender-anime-character`。已有素体只换衣服，用 `$dream-blender-anime-clothing`。
+把角色制作拆成 23 个可组合的 Skill，共用一套本地 Blender 工具。拿到角色图跑全流程，用 `$dream-blender-anime-character`。已有素体只换衣服，用 `$dream-blender-anime-clothing`。
 
 **一键能到哪一步**　脚本能生成可编辑的参数化静态初稿，保存后重新打开，输出四视图与检查报告。指定原画的比例解读、版型细化、穿插修正由助手使用 Skill 在项目副本里完成。脚本没有图像识别模型。成品还需要审美复核、UV 整理、绑定和动作测试。
 
-## 2.0 的使用方式
+## 使用方式
 
 把角色原图和希望保留的工程一起提供。助手先检查姿态、遮挡和参考冲突，按需集中问一次。可直接回复「按推荐来，标准精度，必要时补图，先做静态」。每名角色一份 CHARACTER.md，续作时带上这份记录。具体版型在项目里编写或复用，分享包不含任何角色私有资产。要复现定制服装需另带角色工程和版型源码。
 
-已经装过原版 1.0、2.0.0 或 2.0.1 时先运行 `python install.py --upgrade --check`，再运行 `python install.py --upgrade`。安装器只替换指纹匹配的原版，在技能目录旁备份。发现自行修改的版本会停止，保留自定义内容后手动合并。
+已装过 1.0、2.0.0 至 2.0.2 或旧离线包时，先运行 `python install.py --upgrade --check`，再运行 `python install.py --upgrade`。安装器只替换指纹匹配的原版，在技能目录旁备份。发现自行修改的版本会停止，保留自定义内容后手动合并。
 
 ## 发给朋友怎么用
 
@@ -63,9 +63,31 @@ python dream.py export --input output/sailor/character.blend --format glb --outf
 | 角色本体 | [head](skills/dream-blender-anime-head/SKILL.md) · [body](skills/dream-blender-anime-body/SKILL.md) · [hair](skills/dream-blender-anime-hair/SKILL.md) | 头身、掌足、分层发束与斜角检查 |
 | 换装 | [clothing](skills/dream-blender-anime-clothing/SKILL.md) · [accessories](skills/dream-blender-anime-accessories/SKILL.md) | 试穿、贴合与附着关系 |
 | 校形与外观 | [geometry](skills/dream-blender-anime-geometry/SKILL.md) · [uv](skills/dream-blender-anime-uv/SKILL.md) · [material](skills/dream-blender-anime-material/SKILL.md) | 分离几何、法线与贴图根因 |
+| 动态制作 | [weights](skills/dream-blender-anime-weights/SKILL.md) · [animation](skills/dream-blender-anime-animation/SKILL.md) · [secondary-motion](skills/dream-blender-anime-secondary-motion/SKILL.md) | 控制网和求值网权重、根运动、接地与次级骨摆动 |
+| 姿态与表演 | [correctives](skills/dream-blender-anime-correctives/SKILL.md) · [expression](skills/dream-blender-anime-expression/SKILL.md) | 关节截面与接触、表情联动和通道组合误差 |
 | 形变与交接 | [rig](skills/dream-blender-anime-rig/SKILL.md) · [ue](skills/dream-blender-anime-ue/SKILL.md) · [delivery](skills/dream-blender-anime-delivery/SKILL.md) | 动作实测、回导与可移植性说明 |
 
-所有名字以 `dream-blender-anime-` 开头。所有建模工具在 [character/tools](skills/dream-blender-anime-character/tools) 共用，安装时保留相邻目录关系。根目录的 dream.py 只是快捷入口。完整用法见 [工具手册](skills/dream-blender-anime-character/references/tools.md)。
+所有名字以 `dream-blender-anime-` 开头。套件命令由 [character/tools](skills/dream-blender-anime-character/tools) 统一调度，修形与表情脚本也可从各自技能目录直接运行，安装时保留相邻目录关系。根目录的 dream.py 只是快捷入口。完整用法见 [工具手册](skills/dream-blender-anime-character/references/tools.md)。
+
+## 已绑定角色
+
+按[动态工具手册](skills/dream-blender-anime-character/references/motion.md)使用 weights、motion、secondary 和 skeletal-fbx。骨架名、对象、动作、地面与帧范围取自当前角色。默认只测量，归一化和延迟试样另存副本。骨架 FBX 使用独立进程回读，静态 export 仍关闭动画。
+
+关节塌陷用 [correctives](skills/dream-blender-anime-correctives/SKILL.md) 对照弯曲、极值和回落时的截面。制作眨眼、笑容和发音时用 [expression](skills/dream-blender-anime-expression/SKILL.md) 查看帧间联动，已有线性重建副本时可逐点对照。两条命令只测已保存的活动动画栈，参数取自当前工程。
+
+```text
+python dream.py correctives --input take.blend --armature Rig --mesh Body --section thigh.L 0.9 --section shin.L 0.1 --range 1 24 --out output/bend
+python dream.py expression --input take.blend --object Face --channels Smile Blink.L --pair Smile Blink.L --range 1 24 --out output/face
+```
+
+## 接入 3C 前的两项检查
+
+```text
+blender -b --factory-startup --disable-autoexec take.blend --python-exit-code 9 -P skills/dream-blender-anime-character/tools/check_seams.py -- --pair Head Body --bind-frame 1 --frames 8 28
+python dream.py motion --input take.blend --armature Rig --root root --clip Walk --sole Heel.L 5 12 --ground 0 0.001 --speed-xy 0 -1.6 --out output/walk
+```
+
+第一条用中性帧固定头身开放边的对应关系，再看表情和转头时是否开缝。第二条按世界 XY 速度（BU/秒）估算直行时的支撑脚漂移。对象名、帧、地面与速度都要按实际场景替换。详见[测量口径](skills/dream-blender-anime-character/references/motion.md)和[引擎交接清单](skills/dream-blender-anime-ue/SKILL.md)。
 
 ## 自测和分享
 
@@ -74,4 +96,4 @@ python tests/smoke.py --blender "Blender可执行文件的完整路径" --out .t
 python release.py --out dist/DreamBlenderAnime.zip
 ```
 
-自测会在指定的新目录内隔离安装，检查出图、拒绝覆盖、几何和 UV 样例、动作采样、试衣与 GLB / FBX 回导。打包器按文件清单输出，不包含测试结果、模型、第三方插件或本地项目。对外分享前确认素材授权。
+自测会在指定的新目录内隔离安装，检查出图、拒绝覆盖、几何和 UV 样例、中性帧配对、目标速度下的滑步估算、关节截面、表情时差与网格误差、试衣与 GLB / FBX 回导。打包器按文件清单输出，不包含测试结果、模型、第三方插件或本地项目。对外分享前确认素材授权。

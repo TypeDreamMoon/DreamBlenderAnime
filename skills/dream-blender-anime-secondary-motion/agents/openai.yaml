@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dream · 次级运动"
+  short_description: "复核发尾与衣摆的局部摆幅、回落和根部跟随，制作延迟试样"
+  default_prompt: "请用 $dream-blender-anime-secondary-motion 检查转头时的发尾跟随和回落，标出突变帧与穿插风险。"

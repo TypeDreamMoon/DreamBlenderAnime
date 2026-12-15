@@ -27,6 +27,8 @@ description: 使用原版 Blender 从设定图制作或接续整套二次元角�
 2. [头脸](../dream-blender-anime-head/SKILL.md) 和 [素体](../dream-blender-anime-body/SKILL.md) 先合体看比例，检查颈口与掌足。用 [几何](../dream-blender-anime-geometry/SKILL.md) 处理拓扑和交界。
 3. [发型](../dream-blender-anime-hair/SKILL.md) 与 [衣物](../dream-blender-anime-clothing/SKILL.md) 先分开确定剪影，合并后再调领口、肩发、手套、靴和下摆。用 [配件](../dream-blender-anime-accessories/SKILL.md) 做附着件。
 4. [UV](../dream-blender-anime-uv/SKILL.md) 与 [材质](../dream-blender-anime-material/SKILL.md) 分开排查。若需要动作，用 [绑定](../dream-blender-anime-rig/SKILL.md) 实测形变。导出或引擎任务才加载 [UE](../dream-blender-anime-ue/SKILL.md)。
-5. [交付](../dream-blender-anime-delivery/SKILL.md) 区分起稿、静态近看、可动作与运行时实测。交给用户最能说明变化的图、可编辑源和测试结论。不要用生图替代实测。
+5. 进入动画阶段先固定中性接缝和骨轴。[权重](../dream-blender-anime-weights/SKILL.md)检查控制网与求值网，[动作](../dream-blender-anime-animation/SKILL.md)检查根与支撑，[次级运动](../dream-blender-anime-secondary-motion/SKILL.md)核对末端与约束。局部屈曲塌陷按[姿态修形](../dream-blender-anime-correctives/SKILL.md)跟踪截面与软接触。眨眼、口型和情绪按[表情](../dream-blender-anime-expression/SKILL.md)验收联动与组合。需要交换时按[动态工具手册](references/motion.md)复开副本并独立回导。
+6. 要把已有角色接入 3C 时，先按[动作需求](../dream-blender-anime-animation/SKILL.md)核对现有资产与设计参数，再按[引擎交接](../dream-blender-anime-ue/SKILL.md)记录证据与缺口。只要求盘点时保留工程原样。
+7. [交付](../dream-blender-anime-delivery/SKILL.md) 区分起稿、静态近看、可动作与运行时实测。交给用户最能说明变化的图、可编辑源和测试结论。不要用生图替代实测。
 
 初次试用可直接运行 demo。朋友带自己的工程时，先 audit，再用对应模块处理。任一工具的范围不适用时改用原生 bpy 或检查副本，清楚记录跳过的测试。

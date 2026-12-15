@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dream · 表情表演"
+  short_description: "依据角色性格设计眨眼、视线、眉颊和口型，检查联动时序与引擎组合误差"
+  default_prompt: "请用 $dream-blender-anime-expression 设计符合设定的笑容与眨眼，复查侧面、口腔和通道叠加时序。"

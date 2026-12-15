@@ -26,9 +26,40 @@ def binary(given):
         raise SystemExit('Blender not found. Set BLENDER_BIN or pass --blender <executable>.')
     return str(Path(exe).absolute())
 
+MEASUREMENTS = ('correctives', 'expression')
+
+
+def measure(mode):
+    """Reuse each standalone Blender script's parser for host help and validation."""
+    import runpy
+    worker = HERE.parents[1]/('dream-blender-anime-'+mode)/'scripts'/(mode+'.py')
+    host = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    host.add_argument('--blender')
+    host.add_argument('--input', type=Path)
+    launch, options = host.parse_known_args(sys.argv[2:])
+    p = runpy.run_path(str(worker))['parser']()
+    p.prog = 'dream.py '+mode+' --input FILE.blend [--blender EXE]'
+    job = p.parse_args(options)
+    if not launch.input or not launch.input.is_file() or launch.input.suffix.lower() != '.blend':
+        p.error('provide a saved blend')
+    if job.out.exists():
+        p.error('provide a new output directory')
+    subprocess.run([binary(launch.blender), '--background', '--factory-startup', '--disable-autoexec',
+                    str(launch.input.resolve()), '--threads', '4', '--python-exit-code', '9',
+                    '-P', str(worker), '--', *options], check=True)
+    if not (job.out/(mode+'.json')).is_file():
+        raise SystemExit('missing measurement report')
+
+
 def main():
     p=argparse.ArgumentParser(description='Dream • Blender anime character workshop')
-    p.add_argument('action',choices=('doctor','demo','outfit','audit','export'))
+    sys.path.insert(0,str(HERE))
+    from motion import ACTIONS, launch
+    if len(sys.argv)>1 and sys.argv[1] in ACTIONS:
+        return launch(binary)
+    if len(sys.argv)>1 and sys.argv[1] in MEASUREMENTS:
+        return measure(sys.argv[1])
+    p.add_argument('action',choices=('doctor','demo','outfit','audit','export',*ACTIONS,*MEASUREMENTS))
     p.add_argument('--blender',help='path to stock blender executable')
     p.add_argument('--out',type=Path,help='new or empty output folder')
     p.add_argument('--input',type=Path,help='Y-up OBJ or saved .blend')
@@ -68,7 +99,7 @@ def main():
     def run(job,path=None):
         cmd=[exe,'--background','--factory-startup','--disable-autoexec']
         if path:cmd.append(str(path))
-        cmd+=['--python-exit-code','9','--python',str(HERE/'studio.py'),'--',json.dumps(job,ensure_ascii=True,default=str)]
+        cmd+=['--threads','4','--python-exit-code','9','--python',str(HERE/'studio.py'),'--',json.dumps(job,ensure_ascii=True,default=str)]
         subprocess.run(cmd,check=True)
     if a.action=='doctor':
         run({'action':'doctor'})

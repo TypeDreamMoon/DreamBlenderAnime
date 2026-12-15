@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dream · 蒙皮权重"
+  short_description: "逐网格定位漏权、超限和权和异常，在副本归一化并复查"
+  default_prompt: "请用 $dream-blender-anime-weights 检查这个角色的蒙皮，列出漏权和超限顶点，经授权在新副本归一化。"

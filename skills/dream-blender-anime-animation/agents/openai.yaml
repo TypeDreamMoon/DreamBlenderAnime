@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dream · 动作检查"
+  short_description: "逐帧检查骨架动作、根轨迹、足部支撑区间、网格位移和循环衔接"
+  default_prompt: "请用 $dream-blender-anime-animation 检查我给的动作和支撑帧，定位滑步、根位移和循环跳变。"

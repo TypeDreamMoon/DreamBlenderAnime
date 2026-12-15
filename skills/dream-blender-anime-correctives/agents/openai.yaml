@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dream · 姿态修形"
+  short_description: "逐帧量骨段截面，设计膝肘肩髋弯曲时的体积补偿、软接触与姿态驱动"
+  default_prompt: "请用 $dream-blender-anime-correctives 处理角色屈膝塌陷，复查中段、跪坐和伸直回落时的截面与折痕。"

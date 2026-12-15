@@ -25,6 +25,56 @@ V1 = {
 }
 PREVIOUS = {'dream-blender-anime-character': 'dc95c5bd0cbaa0a950e6c45de864f4c88117bd39b51a615696c46aecb064a13b'}
 PREVIOUS_PATCH = {'dream-blender-anime-character': 'a2575739a416336dc7dea35691a5becf6913a952e4d92e6dc4100cdec328fba7'}
+V202 = {
+    "dream-blender-anime-character": "b6cda2fb133e7027dd2ed7a2233140e3ca28b448146fc7a3fbac84559f3808bc",
+    "dream-blender-anime-geometry": "b7f47fcf0bb91fc72b6385e739fe97b4484a9cae7bf508b47f9d19316ff2c771",
+    "dream-blender-anime-hair": "a980e348f362ae0c426ab40e63006392a3c390df7a04bbfaa93aea0ed1142fa7",
+    "dream-blender-anime-head": "df24e2cb2050fc1a20f0b641d767a7539d6c2e9ae949867fe9c9c6dae3f1effc",
+    "dream-blender-anime-review": "a86587aade473738d2b51e9b707328679bbf9218753ac7b7fba3550ae7d8d457",
+    "dream-blender-anime-rig": "4f971c90499433ebc700c2eaca997493adb6a718cbef3fa251b47b5883da555f",
+    "dream-blender-anime-ue": "53b453fc96504a19ecdfed537bd0e419cf5fdaae295425b0b833ecc4234a8006"
+}
+
+# Additional unmodified skill trees from prior offline bundles.
+BUNDLES = {
+    "dream-blender-anime-animation": [
+        "2ade5688bb3148f290bed8ffb285df4e343e429737db311b735978a76fe7ffa4"
+    ],
+    "dream-blender-anime-character": [
+        "5433170a9a9fb2c73791bdef216b4448c81855166cbd1907d96bad93c9fbe4bf",
+        "6378596cd0380259526e7c765eba336d8284babb7ccd0578bdf9134f84f8fc74"
+    ],
+    "dream-blender-anime-correctives": [
+        "82ca4aa5d808f38765e9e389b3e2f0f8e237209c659d313692bf8b3f32e1a080"
+    ],
+    "dream-blender-anime-delivery": [
+        "3b0005fe58e32669489706cda447f58bb6242f9f505bd7db03d1bee9bce5c0ac"
+    ],
+    "dream-blender-anime-expression": [
+        "b3863450001ad0f3df622cc9ca56bbeb32b49ede09ef1b741f96c0f6204a7859",
+        "7476633c8dc3454c2811e09aa576ee7c1f2ae4d27523fffe13f83d7d23e9f5ca"
+    ],
+    "dream-blender-anime-geometry": [
+        "f09aa58e6e41d2aebd77bbaf35c6c0520a7a217442443ff72fa5150187bae796",
+        "c68ce03c60b3124314d580684c366dc001470820a44ea0b21bc02477120719ce"
+    ],
+    "dream-blender-anime-head": [
+        "a808f35d66660792e31edefb1bd7e449bbfbb69915c7f8147781961d62ec0a72",
+        "0fee498bdc9e78ca8814b8033a9468ad181e0499d1d6b75dd06be11f175d996f"
+    ],
+    "dream-blender-anime-rig": [
+        "d83b96453c55b29efc3c3ee48f63012a4a554cbaab6d480fd38aec5e1a195db6"
+    ],
+    "dream-blender-anime-ue": [
+        "dd9ea32b1283b1f927a8394eb0d1021da667aec655a802f2d4e00aa9419b2115",
+        "50bca9b38becc429da9c030b08d931edcd8366b5b43ad27493f0b0273447df07"
+    ]
+}
+
+def known(folder):
+    past = tuple(v.get(folder.name) for v in (V1, PREVIOUS, PREVIOUS_PATCH, V202))
+    return past + tuple(BUNDLES.get(folder.name, ()))
+
 def fingerprint(p):
     stream = bytearray()
     for f in sorted(p.rglob("*"), key=lambda f:f.as_posix()):
@@ -41,8 +91,11 @@ def install():
     a=parser.parse_args()
     dest=a.dest.expanduser().resolve()
     srcs=sorted((ROOT/'skills').glob('dream-blender-anime-*'))
-    if len(srcs)!=18 or any(not (p/'SKILL.md').is_file() for p in srcs):
+    if len(srcs)!=23 or any(not (p/'SKILL.md').is_file() for p in srcs):
         raise SystemExit('incomplete bundle')
+    for name in ('correctives','expression'):
+        if not (ROOT/'skills'/('dream-blender-anime-'+name)/'scripts'/(name+'.py')).is_file():
+            raise SystemExit('missing measurement script '+name)
     todo=[]
     upgrade=set()
     for folder in srcs:
@@ -56,7 +109,7 @@ def install():
                 raise SystemExit('unexpected target structure: '+str(target))
             if files(folder)==files(target) or fingerprint(folder)==fingerprint(target):
                 continue
-            if a.upgrade and fingerprint(target) in (V1.get(folder.name), PREVIOUS.get(folder.name), PREVIOUS_PATCH.get(folder.name)):
+            if a.upgrade and fingerprint(target) in known(folder):
                 upgrade.add(folder.name)
                 todo.append(folder)
             else:
@@ -80,7 +133,7 @@ def install():
                 stage=Path(temp)/folder.name
                 saved=None
                 if folder.name in upgrade:
-                    if fingerprint(target) not in (V1.get(folder.name), PREVIOUS.get(folder.name), PREVIOUS_PATCH.get(folder.name)):raise RuntimeError('target changed')
+                    if fingerprint(target) not in known(folder):raise RuntimeError('target changed')
                     saved=backup/folder.name
                     target.rename(saved)
                 elif target.exists():raise FileExistsError(folder.name)

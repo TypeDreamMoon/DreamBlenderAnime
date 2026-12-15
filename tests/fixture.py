@@ -31,5 +31,8 @@ else:
         ob.keyframe_insert(data_path='location',frame=1)
         ob.location.z=1
         ob.keyframe_insert(data_path='location',frame=2)
+        if name=='Right':
+            ob.location.x=.003
+            ob.keyframe_insert(data_path='location',frame=3)
     bpy.context.scene.frame_set(1)
     bpy.ops.wm.save_as_mainfile(filepath=args[0])

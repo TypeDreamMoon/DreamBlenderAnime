@@ -2,6 +2,8 @@
 
 从本文件到 [入口](../tools/dream.py) 只需相对路径。Skill 安装后直接运行该入口。下文命令以仓库根目录为工作目录。所有 Blender 工作在独立后台进程，禁用工程脚本自动执行。未保存的编辑无法从磁盘读取。不要在用户交互窗口里直接运行 studio.py 或测试夹具。
 
+权重、动作、次级运动与骨架动画 FBX 的参数和判读见[动态工具手册](motion.md)。`correctives` 的截面比例、射线与异常标记见[姿态修形](../../dream-blender-anime-correctives/SKILL.md)。`expression` 的表情通道、峰值时差、点距与重建误差见[表情](../../dream-blender-anime-expression/SKILL.md)。
+
 ## 输入契约
 
 - `doctor` 检查后台 Blender 版本与 NumPy。选择程序的顺序为显式 `--blender`、BLENDER_BIN、PATH、系统常见目录。真正的保存、图形与导出可用性看 smoke.py。
@@ -34,10 +36,12 @@ blender --background --factory-startup --disable-autoexec scene.blend --python-e
 | [check_head.py](../tools/check_head.py) | --head Head --output head.json | 头部含 UV，眼孔和眨眼须另传真实对象 |
 | [audit_hair.py](../tools/audit_hair.py) | --hair "Fringe*" --against Head --report hair.json | 发片相交、折面，可传 --poses，空参数列对象 |
 | [render_views.py](../tools/render_views.py) | --frame Head --view 0 0 --view 35 5 --output first | 复用时改成 --reuse first/views.json --output next |
-| [check_seams.py](../tools/check_seams.py) | --pair Left Right --frames 1 30 --match-mm 0.02 | 按首帧配对开放共边，再跟踪间隙与法线 |
+| [check_seams.py](../tools/check_seams.py) | --pair Head Body --bind-frame 1 --frames 10 30 --match-mm 0.02 | 在中性帧配对开放共边，跟踪动作区间的间隙与法线。省略 --bind-frame 时按采样首帧配对 |
 | [inspect_rig.py](../tools/inspect_rig.py) | --frames 1 12 24 --limit 4 --output motion.json | 权重和求值位移，顶点数变化返回 null |
 
 帧检查需有动作。最大世界位移包含刚体变换，不能证明蒙皮正确。输入必须可信并且有使用权。检查结果留在本地工作区。
+
+接缝测量默认取场景单位。若导出另有统一标尺，用 `--mm-per-unit` 指定每 BU 的毫米数，例如 1 BU 对应 80 厘米时填 800。这一数值同时影响配对容差和测量。先核实 `matched_edges` 与去重后的 `matched_vertices` 是否覆盖整段。用 `--expect-edges`、`--max-gap-mm` 和 `--max-angle-deg` 分别指定预期边数与两类上限。报告中每项的 `corner_median_at_peak` 是该项最大值所在帧的匹配边端点读数中位数，保留每条边的两个角，便于识别局部异常。
 
 ## 角色记录和三图轮廓
 

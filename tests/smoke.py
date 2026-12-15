@@ -19,11 +19,11 @@ def py(*args,**opts):return cmd(sys.executable,'-B',*args,**opts)
 def blender(script,*args,scene=None):
     start=[a.blender.resolve(),'--background','--factory-startup','--disable-autoexec']
     if scene:start.append(scene)
-    return cmd(*start,'--python-exit-code','9','-P',tools/script,'--',*args)
+    return cmd(*start,'--threads','4','--python-exit-code','9','-P',tools/script,'--',*args)
 def data(path):return json.loads((target/path).read_text(encoding='utf-8'))
 def digest(path):return hashlib.sha256((target/path).read_bytes()).digest()
 py(ROOT/'install.py')
-assert 'unchanged 18' in py(ROOT/'install.py')
+assert 'unchanged 23' in py(ROOT/'install.py')
 skills=target/'isolated'/'skills'
 tools=skills/'dream-blender-anime-character'/'tools'
 cli=tools/'dream.py'
@@ -79,6 +79,25 @@ for fmt in ('glb','fbx'):
 fixture=target/'seam.blend'
 blender(ROOT/'tests/fixture.py',fixture)
 blender('check_seams.py','--pair','Left','Right','--frames',1,2,'--expect-edges',1,'--max-gap-mm',.001,scene=fixture)
+# The gap already exists when measurement starts. Pair at rest, outside the sample.
+seam_args=['--pair','Left','Right','--bind-frame',1,'--frames',3,3,'--expect-edges',1]
+report=blender('check_seams.py',*seam_args,scene=fixture)
+matched=json.loads(next(x.split('SEAM_REPORT ',1)[1] for x in report.splitlines() if 'SEAM_REPORT ' in x))
+assert matched['bind_frame']==1 and matched['frames']==[3,3]
+assert matched['pairs'][0]['matched_vertices']==2
+assert matched['pairs'][0]['angle_deg']['max']<.001
+gap=matched['pairs'][0]['gap_mm']
+assert gap['frame']==3 and abs(gap['max']-3)<.001
+failed=cmd(a.blender.resolve(),'-b','--factory-startup','--disable-autoexec',fixture,'--python-exit-code',9,
+           '-P',tools/'check_seams.py','--',*seam_args,'--max-gap-mm',1,fail=True)
+assert 'gap_mm exceeded' in failed
+scaled=blender('check_seams.py',*seam_args,'--mm-per-unit',500,scene=fixture)
+calibrated=json.loads(next(x.split('SEAM_REPORT ',1)[1] for x in scaled.splitlines() if 'SEAM_REPORT ' in x))
+assert calibrated['mm_per_unit']==500
+assert abs(calibrated['pairs'][0]['gap_mm']['corner_median_at_peak']-1.5)<.001
+invalid=cmd(a.blender.resolve(),'-b','--factory-startup','--disable-autoexec',fixture,'--python-exit-code',9,
+            '-P',tools/'check_seams.py','--',*seam_args,'--mm-per-unit','nan',fail=True)
+assert 'finite positive' in invalid
 blender('inspect_rig.py','--frames',1,2,'--output',target/'motion.json',scene=fixture)
 assert data('motion.json')['Left']['frames']['2']['max_world_displacement']>.99
 py(cli,'audit','--input',fixture,'--overlaps','--views','none','--out','scan')
@@ -97,6 +116,8 @@ blender(bridge,target/'body.blend',scene=scene)
 py(cli,'outfit','--body','Core','--input','body.blend','--style','trench','--out','trial','--views','front','--size',384)
 assert data('trial/audit.json')['draft']=='outfit'
 assert digest(scene)==saved
+py(ROOT/'tests/motion_smoke.py','--blender',a.blender.resolve(),'--out',target/'dynamic')
+py(ROOT/'tests/deformation_smoke.py','--blender',a.blender.resolve(),'--out',target/'deformation')
 probe=skills/'dream-blender-anime-hair'/'SKILL.md'
 with probe.open('a',encoding='utf-8') as f:f.write('\nTest local edit\n')
 py(ROOT/'install.py',fail=True)

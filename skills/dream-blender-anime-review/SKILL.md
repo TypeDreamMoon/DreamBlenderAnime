@@ -17,4 +17,8 @@ description: 诊断角色还原度、像素误差、同机位前后比较、多�
 
 5. 同一轮只改一个主因，记录可复现的机位、改动量、实际改善和副作用。用户看现场时直接在活动会话展示必要角度。
 
+## 动态复核
+
+同机位并排看中性、半闭、闭眼、闭眼笑和斜侧张嘴。低角度检查后颈遮罩与鞋底。按[动作报告](../dream-blender-anime-character/references/motion.md)挑出支撑转换、最大角步进、屈肘加滚转和回落帧，分开记录身体自交、衣身相交、实际可见穿出与遮罩缺面。另开后台进程复查驱动器、残余预演和真实位移。
+
 共用 [工具说明](../dream-blender-anime-character/references/tools.md) 与 [命令入口](../dream-blender-anime-character/tools/dream.py)。相对本文件定位，支持原版 Blender。只在用户授权的范围内执行。
