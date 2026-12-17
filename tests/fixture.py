@@ -3,8 +3,31 @@ import bpy,sys
 from pathlib import Path
 args=sys.argv[sys.argv.index('--')+1:]
 assert bpy.app.background
-bpy.ops.wm.read_factory_settings(use_empty=True)
-if args[0]=='load':
+if args[0]!='pose':
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+if args[0]=='pose':
+    sys.dont_write_bytecode=True
+    sys.path.insert(0,args[1])
+    import numpy as np
+    from pose_targets import positions,solve_pose,compare_fixed
+    ob=bpy.context.scene.objects['Left']
+    ob.shape_key_add(name='Basis')
+    ob.scale=(2.,3.,.5)
+    ref=positions(ob)
+    ids=[0,1]
+    goals=ref[ids]+[.08,.09,.05]
+    d,err=solve_pose(ob,ids,goals,limit=.2,tolerance=1.e-5)
+    assert err<=1.e-5 and np.allclose(d,[[.04,.03,.1]]*2,atol=1.e-5)
+    try:solve_pose(ob,ids,goals,limit=.01,tolerance=1.e-5)
+    except ValueError as ex:assert 'exceeds limit' in str(ex)
+    else:raise AssertionError('oversize offsets allowed')
+    assert len(ob.data.shape_keys.key_blocks)==1
+    assert compare_fixed(ref,positions(ob),range(4),0)['passed']
+    ob.modifiers.new('Change order','NODES')
+    try:solve_pose(ob,ids,goals,limit=.2,tolerance=1.e-5)
+    except ValueError as ex:assert 'non-armature' in str(ex)
+    else:raise AssertionError('node stack allowed')
+elif args[0]=='load':
     path=args[1]
     if path.endswith('.glb'):bpy.ops.import_scene.gltf(filepath=path)
     else:bpy.ops.import_scene.fbx(filepath=path)
