@@ -132,7 +132,8 @@ def install():
     for name in ('correctives','expression'):
         if not (ROOT/'skills'/('dream-blender-anime-'+name)/'scripts'/(name+'.py')).is_file():
             raise SystemExit('missing measurement script '+name)
-    for path in ('character/tools/wardrobe_check.py', 'character/tools/wardrobe_motion.py', 'clothing/references/refit.md'):
+    for path in ('character/tools/wardrobe_check.py', 'character/tools/wardrobe_motion.py', 'clothing/references/refit.md',
+                 'clothing/references/motion.md', 'ue/references/wardrobe.md'):
         if not (ROOT/'skills'/('dream-blender-anime-'+path)).is_file():
             raise SystemExit('missing wardrobe resource '+path)
     loop = ROOT/'skills'/'dream-blender-anime-review-loop'

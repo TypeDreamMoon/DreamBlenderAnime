@@ -51,6 +51,16 @@ python dream.py wardrobe-check --input wardrobe.blend --body Body --target lates
 
 把示例里的 Body 和 Jacket 换成源身体对象名和衣装集合名。多个集合可以重复传入。报告列出身体点面索引、衣件 UV 与权重、实际使用的骨链和驱动引用。按[换装预检与局部改线](skills/dream-blender-anime-clothing/references/refit.md)判断是否要重连或局部修整，合身程度仍须用真实动作验证。
 
+## 跑步试衣与游戏交接
+
+先按[动作试衣](skills/dream-blender-anime-clothing/references/motion.md)看肩、肘、腕和衣摆。需要把衣服送进游戏时，在副本保存目标套装、动作和导出细节。把下面的衣片名和帧范围换成实际值。
+
+```text
+python dream.py wardrobe-motion --input run.blend --mesh Coat --mesh Lapel --reference 1 --range 1 32 --out output/animated
+```
+
+检查报告里的 `changed_frames` 和 `changing_channels`，找出动作中改变点序的衣片和需要迁移的修形。骨架和动画能回读后，按[共骨架换装验收](skills/dream-blender-anime-ue/references/wardrobe.md)继续核对实际形变、走跑混合与游戏画面。命令只测源场景，不会自动接入引擎。
+
 ## 已有素体试衣
 
 需要从颈口到脚底的单个 A 姿身体，去掉头、发、服装与其他物体。OBJ 默认 Y 向上、正面朝 +Z，Z 向上且朝 -Y 时加 `--axis Z`。Blender 工程用 Z 向上且朝 -Y 的网格并指定对象名。更多输入限制见 [工具手册](skills/dream-blender-anime-character/references/tools.md)。
