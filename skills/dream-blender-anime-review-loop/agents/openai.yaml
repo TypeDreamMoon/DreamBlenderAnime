@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dream · 角色制作与独立复审"
+  short_description: "让建模或绑定由制作与审查两个会话协作，按同机位证据评分和返修"
+  default_prompt: "请用 $dream-blender-anime-review-loop 安排独立制作和审查，按同机位证据复查，必要时补现实参考，直到达到约定评分或触发停止条件。"
