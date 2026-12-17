@@ -23,3 +23,9 @@ description: 制作或复核 Blender 角色骨架、蒙皮、表情和换装动�
 按[权重](../dream-blender-anime-weights/SKILL.md)核对控制网与求值网。按[动作](../dream-blender-anime-animation/SKILL.md)检查 IK 静止混合、移动目标、换极向、FK 回落及屈肘叠加滚转。形态键驱动与眼骨、下颌骨避免双重驱动。
 
 共用 [工具说明](../dream-blender-anime-character/references/tools.md) 与 [命令入口](../dream-blender-anime-character/tools/dream.py)。相对本文件定位，支持原版 Blender。只在用户授权的范围内执行。
+
+## 运动中的分工
+
+用 [scan_twist.py](scripts/scan_twist.py) 重开副本，从求值姿态中扣掉父变换和静置姿态，沿局部 Y 取连续扭转角。分别报告原网实际权重和角度跨度。先挑存在旋前、旋后、抬腿或反向摆臂的片段。行程过小提示复核，单凭短片段不能断言骨骼无效。对照受控骨、前臂和手，识别父级滚转被重复带入。修后锁定主骨世界运动，只允许声明的变形骨和局部形态改变。
+
+按原始、只调扭转权重、再加局部挤压三组独立回放。动作、Slot、相机和帧采样必须一致。压力库包含肘膝中段、最大屈曲与回落，抬腿、蹲跪、越肩、抱臂、握拳、腕部接触和释放。动作改变后重新跑基准。检查蒙皮、同衣装、换装和引擎混合各层。原生实时驱动和烘焙骨轨必须分别标注。
