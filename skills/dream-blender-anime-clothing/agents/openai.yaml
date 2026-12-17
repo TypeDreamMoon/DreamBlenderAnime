@@ -1,4 +1,4 @@
 interface:
   display_name: "Dream · 按素体制作服装"
-  short_description: "在 Blender 中按素体制作服装，按参考逐步检查模型与实际交付范围"
-  default_prompt: "请用 $dream-blender-anime-clothing 按我给的工程和参考按素体制作服装，回看相关视角并说明实测结果。"
+  short_description: "按素体制作服装，复用旧衣，核对换装依赖并检查动作中的版型"
+  default_prompt: "请用 $dream-blender-anime-clothing 按工程和参考制作或适配服装。已有衣片先预检复用，复查多视角与动作，说明还需局部处理的区域。"

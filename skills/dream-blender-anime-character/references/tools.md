@@ -20,6 +20,10 @@
 3. `--pair Body Coat` 可重复。contact_pairs 记录指定两物件求值面的相交对数和第二物件相关面心范围。试穿默认检查 Fit.Body 与服饰。肩袖尚未挖袖窿，会出现内部相交。需检查交界，尤其腋下、手腕与脚踝。几何相交不等于可见破面。零相交不能排除相切、共面或整体包含。程序成功退出表示完成测量，具体结论看报告和视图。
 4. 若要可复核的像素对比，首次保存 views.json 后持续复用。先记录确认的输入、输出、机位、姿势和不可改变项，复开回看用户指定的局部。正式交付以原骨架、完整贴图和实际动作为准。
 
+## 已有换装工程
+
+用 `python dream.py wardrobe-check --input wardrobe.blend --body Body --target next.blend --collection Jacket --out output/wardrobe-check` 查源衣件使用的骨链和目标身体的对应条件。按[复用与局部改线](../../dream-blender-anime-clothing/references/refit.md)判读，原工程保持只读。
+
 ## 专项脚本
 
 普通 Python 可以运行 [match_views.py](../tools/match_views.py) 加 [rows.json](../examples/rows.json)，或 [check_front.py](../tools/check_front.py) 加 --profile 标注配置与含 v、f、region 的网格 JSON。参考 [身体测量](../../dream-blender-anime-body/references/checks.md)。可选 [build_panels.py](../tools/build_panels.py) 专为已有 HairMesh 1.2.x 的项目准备，另需外部 Python 的 NumPy 和用户已有插件。其他命令无此依赖。
@@ -34,6 +38,8 @@ blender --background --factory-startup --disable-autoexec scene.blend --python-e
 | --- | --- | --- |
 | [audit_body.py](../tools/audit_body.py) | --body Body --against Coat --frames 1,8,18:28 | 拓扑、自交、接触，--seam 另测开放边 |
 | [check_head.py](../tools/check_head.py) | --head Head --output head.json | 头部含 UV，眼孔和眨眼须另传真实对象 |
+| [pose_targets.py](../tools/pose_targets.py) | Blender Python 模块 | 先用 positions(obj) 读求值世界坐标，再传 solve_pose(obj, ids, targets, limit=local_limit, tolerance=world_epsilon)，返回局部偏移和最大回代误差。compare_fixed(before, after, ids, tolerance) 检查同序锁定点。见[姿态修形](../../dream-blender-anime-correctives/SKILL.md) |
+| [audit_flow.py](../tools/audit_flow.py) | --mesh Fringe --chain 5 14 23 32 --frames 1 30 --report flow.json | 逐帧量求值边线的转角和边长比，可传 --reference 和 --rest-rig，见[判读方法](../../dream-blender-anime-hair/references/checks.md#沿发流检查折回) |
 | [audit_hair.py](../tools/audit_hair.py) | --hair "Fringe*" --against Head --report hair.json | 发片相交、折面，可传 --poses，空参数列对象 |
 | [render_views.py](../tools/render_views.py) | --frame Head --view 0 0 --view 35 5 --output first | 复用时改成 --reuse first/views.json --output next |
 | [check_seams.py](../tools/check_seams.py) | --pair Head Body --bind-frame 1 --frames 10 30 --match-mm 0.02 | 在中性帧配对开放共边，跟踪动作区间的间隙与法线。省略 --bind-frame 时按采样首帧配对 |
