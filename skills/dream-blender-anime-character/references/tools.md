@@ -24,6 +24,10 @@
 
 用 `python dream.py wardrobe-check --input wardrobe.blend --body Body --target next.blend --collection Jacket --out output/wardrobe-check` 查源衣件使用的骨链和目标身体的对应条件。按[复用与局部改线](../../dream-blender-anime-clothing/references/refit.md)判读，原工程保持只读。
 
+用 `python dream.py wardrobe-motion --input run.blend --mesh Coat --mesh Lining --reference 1 --range 2 32 --out output/motion-check` 查活动时间线的逐帧求值。先在副本选择目标套装、动作和导出细节，保持所选衣件在当前视图层可见。参考帧可以在采样范围外。命令在后台禁用自动脚本，仅记录能求值的通道。
+
+查看 `wardrobe-motion.json` 的 `changed_frames`、`empty_frames`、`modifier_modes_differ` 和 `changing_channels`。报告成功写出仍可能标记 `review`。索引签名覆盖点数、边、面角顺序与面大小，无法证明对称点语义、渲染细分或导入后的拆点映射。相对键记录未静音通道原值，绝对键记录求值时间。参考值可能非零，变化也不证明有可见位移。另查顶点组遮罩、相对基键、实际网格与导出回读。
+
 ## 专项脚本
 
 普通 Python 可以运行 [match_views.py](../tools/match_views.py) 加 [rows.json](../examples/rows.json)，或 [check_front.py](../tools/check_front.py) 加 --profile 标注配置与含 v、f、region 的网格 JSON。参考 [身体测量](../../dream-blender-anime-body/references/checks.md)。可选 [build_panels.py](../tools/build_panels.py) 专为已有 HairMesh 1.2.x 的项目准备，另需外部 Python 的 NumPy 和用户已有插件。其他命令无此依赖。

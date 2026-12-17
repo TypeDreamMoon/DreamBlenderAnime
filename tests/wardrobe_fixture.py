@@ -57,4 +57,15 @@ for dest in (False, True):
         sleeve=piece('Sleeve',lining)
         sleeve.vertex_groups.new(name='cuff').add([0,1,2],0.5,'REPLACE')
         sleeve.hide_viewport=True
+        flap = piece('Flap',scene.collection)
+        bevel = flap.modifiers.new('Edge','BEVEL')
+        bevel.limit_method = 'NONE'
+        bevel.affect = 'VERTICES'
+        bevel.width = 0.1
+        bevel.driver_add('segments').driver.expression = '1 if frame != 2 else 3'
+        flap.modifiers.new('Detail','TRIANGULATE').show_render = False
+        body.shape_key_add(name='Basis')
+        key = body.shape_key_add(name='Lift')
+        key.data[1].co.z += 0.1
+        key.driver_add('value').driver.expression = '0.2 + (frame-1)*0.25'
     bpy.ops.wm.save_as_mainfile(filepath=str(folder/('latest.blend' if dest else 'clothes.blend')))

@@ -178,6 +178,20 @@ assert digest('clothes.blend')==source_hash and digest('latest.blend')==target_h
 py(*wardrobe,fail=True)
 py(*wardrobe[:-2],'--collection','Unknown','--out','no-garment',fail=True)
 assert not (target/'no-garment').exists()
+motion_check=(cli,'wardrobe-motion','--input','clothes.blend','--mesh','Body','--mesh','Flap',
+              '--range',2,3,'--reference',1,'--out','drift')
+py(*motion_check)
+drift=data('drift/wardrobe-motion.json')
+assert drift['source_sha256']==digest('clothes.blend').hex()==source_hash.hex()
+stable,flap=drift['parts']['Body'],drift['parts']['Flap']
+assert stable['index_check']=='stable' and stable['changing_channels']==['Lift']
+assert abs(stable['reference']['channels']['Lift']-.2)<1e-5
+assert abs(stable['samples'][1]['channels']['Lift']-.7)<1e-5
+assert flap['changed_frames']==[2] and flap['index_check']=='review'
+assert flap['modifier_modes_differ']==['Detail']
+py(*motion_check,fail=True)
+py(*motion_check[:-2],'--mesh','Missing','--out','invalid-mesh',fail=True)
+assert not (target/'invalid-mesh').exists()
 probe=skills/'dream-blender-anime-hair'/'SKILL.md'
 with probe.open('a',encoding='utf-8') as f:f.write('\nTest local edit\n')
 py(ROOT/'install.py',fail=True)

@@ -26,13 +26,13 @@ def binary(given):
         raise SystemExit('Blender not found. Set BLENDER_BIN or pass --blender <executable>.')
     return str(Path(exe).absolute())
 
-MEASUREMENTS = ('correctives', 'expression', 'wardrobe-check')
+MEASUREMENTS = ('correctives', 'expression', 'wardrobe-check', 'wardrobe-motion')
 
 
 def measure(mode):
     """Reuse each standalone Blender script's parser for host help and validation."""
     import runpy
-    worker = (HERE/'wardrobe_check.py' if mode == 'wardrobe-check' else
+    worker = (HERE/(mode.replace('-', '_')+'.py') if mode.startswith('wardrobe-') else
               HERE.parents[1]/('dream-blender-anime-'+mode)/'scripts'/(mode+'.py'))
     host = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
     host.add_argument('--blender')

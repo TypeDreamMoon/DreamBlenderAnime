@@ -3,7 +3,7 @@ from pathlib import Path
 import argparse,ast,hashlib,json,re,zipfile
 ROOT=Path(__file__).resolve().parent
 NAMES='brief planning art-direction consistency character reference review review-loop head hair body clothing accessories geometry material uv rig weights animation secondary-motion correctives expression delivery ue'.split()
-TOOLS='workflow audit_body audit_hair audit_flow pose_targets build_panels check_front check_head check_seams dream forms inspect_rig motion motion_worker skin mannequin match_views outfits render_views studio wardrobe wardrobe_check'.split()
+TOOLS='workflow audit_body audit_hair audit_flow pose_targets build_panels check_front check_head check_seams dream forms inspect_rig motion motion_worker skin mannequin match_views outfits render_views studio wardrobe wardrobe_check wardrobe_motion'.split()
 REFS={'body':'form checks','character':'tools motion','clothing':'checks fit refit','hair':'checks hairmesh shape','head':'details shape tools','review-loop':'rubric handoff landmarks'}
 def bundle():
     allowed=['README.md','install.py','dream.py','release.py','tests/smoke.py','tests/review_loop.py','tests/wardrobe_fixture.py','tests/fixture.py','tests/motion_fixture.py','tests/motion_smoke.py','tests/deformation_fixture.py','tests/deformation_smoke.py','.gitignore','.gitattributes']

@@ -87,6 +87,13 @@ BUNDLES = {
     ]
 }
 
+# Local suite before the evaluated wardrobe and game handoff checks.
+WARDROBE_BASE = {
+    "dream-blender-anime-character": "9e9961013643342ee27859d9fd02050d43a37b61dd9d0e2ec4749dbb2aadf33d",
+    "dream-blender-anime-clothing": "625642f444d26aac9cfd82d65504beb7ed2e59206d6f00633c2b3943fbe73d2a",
+    "dream-blender-anime-ue": "ddf9bf5d107e8ec8dbbd60f6c70764c8771ea36069083bbc8e4c6f5d23742779",
+}
+
 # Stock skill trees before pose-target solving.
 POSE_BASE = {
     "dream-blender-anime-character": "37cf121119f68a9b8a59033f49c3e9af6023dc61235034ef87f75f1149f7d154",
@@ -101,7 +108,7 @@ FLEX_BASE = {
 }
 
 def known(folder):
-    past = tuple(v.get(folder.name) for v in (V1, PREVIOUS, PREVIOUS_PATCH, V202, FLOW_BASE, POSE_BASE, FLEX_BASE))
+    past = tuple(v.get(folder.name) for v in (V1, PREVIOUS, PREVIOUS_PATCH, V202, FLOW_BASE, POSE_BASE, FLEX_BASE, WARDROBE_BASE))
     return past + tuple(BUNDLES.get(folder.name, ()))
 
 def fingerprint(p):
@@ -125,7 +132,7 @@ def install():
     for name in ('correctives','expression'):
         if not (ROOT/'skills'/('dream-blender-anime-'+name)/'scripts'/(name+'.py')).is_file():
             raise SystemExit('missing measurement script '+name)
-    for path in ('character/tools/wardrobe_check.py', 'clothing/references/refit.md'):
+    for path in ('character/tools/wardrobe_check.py', 'character/tools/wardrobe_motion.py', 'clothing/references/refit.md'):
         if not (ROOT/'skills'/('dream-blender-anime-'+path)).is_file():
             raise SystemExit('missing wardrobe resource '+path)
     loop = ROOT/'skills'/'dream-blender-anime-review-loop'
