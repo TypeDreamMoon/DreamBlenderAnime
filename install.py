@@ -35,16 +35,32 @@ V202 = {
     "dream-blender-anime-ue": "53b453fc96504a19ecdfed537bd0e419cf5fdaae295425b0b833ecc4234a8006"
 }
 
+# Stock trees before the evaluated edge-chain audit.
+FLOW_BASE = {
+    "dream-blender-anime-character": "34f9da817a0d0db30ed808310f10e6e17874d4236fcd425f018fa38004577401",
+    "dream-blender-anime-geometry": "5ae3c4284201dc756bf5527428f2815aacbbd06e3927679311badac1d7ba01ef",
+    "dream-blender-anime-hair": "295d751696ea3dd8f94ccf903a438b4e22039ec9cef8d2bb5740d92bb46a36c0",
+    "dream-blender-anime-weights": "c1a31a4a7a1d4cf10da58e2e0ba5fcdbfbd7a1260b0afc646cf28dce7678bb02"
+}
+
 # Additional unmodified skill trees from prior offline bundles.
 BUNDLES = {
+    "dream-blender-anime-body": ["4388c1732b1afe1ec6c08db7fa5192b71eea1422081fec31f157058005644d40"],
+    "dream-blender-anime-clothing": ["d0cd7072b9b1204d315f9cbc63f05ae4de130caebdc5538d18a68bced138413b"],
+    "dream-blender-anime-review-loop": [
+        "7f9d8480f76569c5c0dd3e4132157149ca9954b61047a81df4818559734e3ba6",
+        "09db741ff1a51128af9970b8c618b3dc7b621efd42d007dba6578dc2e2b8eaad"
+    ],
     "dream-blender-anime-animation": [
         "2ade5688bb3148f290bed8ffb285df4e343e429737db311b735978a76fe7ffa4"
     ],
     "dream-blender-anime-character": [
+        "384dfaf03fc24911b993e9323b6fa9dbdfe1f25e83e3ec086574aecf37ee6e72",
         "5433170a9a9fb2c73791bdef216b4448c81855166cbd1907d96bad93c9fbe4bf",
         "6378596cd0380259526e7c765eba336d8284babb7ccd0578bdf9134f84f8fc74"
     ],
     "dream-blender-anime-correctives": [
+        "f6410f596f906993da113510245a484a609b2bb07a173e00ec4fdd59f81f9bfe",
         "82ca4aa5d808f38765e9e389b3e2f0f8e237209c659d313692bf8b3f32e1a080"
     ],
     "dream-blender-anime-delivery": [
@@ -71,8 +87,21 @@ BUNDLES = {
     ]
 }
 
+# Stock skill trees before pose-target solving.
+POSE_BASE = {
+    "dream-blender-anime-character": "37cf121119f68a9b8a59033f49c3e9af6023dc61235034ef87f75f1149f7d154",
+    "dream-blender-anime-correctives": "49f7459ede3fdc7a86f097de913b547d988548d1f1ef4d4fe8494b10d6813f90",
+    "dream-blender-anime-consistency": "d99c2daf15f57378c330ff5523dadbeb92338ffb04cb0ad40e9726e14bcffa96"
+}
+
+FLEX_BASE = {
+    "dream-blender-anime-rig": "12f49298c429eae20e828879d41fb3886e713dfad03acd547518a4b510e397c5",
+    "dream-blender-anime-correctives": "9ad88d5fd7f8469908e79e0dfa51912bfbcc58537229382f4d5c4acfc382c01c",
+    "dream-blender-anime-weights": "afc1edd69df375559025414dcdbcbfa9bc3b6dd6b256754a6f2b02e0b8d5619e"
+}
+
 def known(folder):
-    past = tuple(v.get(folder.name) for v in (V1, PREVIOUS, PREVIOUS_PATCH, V202))
+    past = tuple(v.get(folder.name) for v in (V1, PREVIOUS, PREVIOUS_PATCH, V202, FLOW_BASE, POSE_BASE, FLEX_BASE))
     return past + tuple(BUNDLES.get(folder.name, ()))
 
 def fingerprint(p):
@@ -91,11 +120,18 @@ def install():
     a=parser.parse_args()
     dest=a.dest.expanduser().resolve()
     srcs=sorted((ROOT/'skills').glob('dream-blender-anime-*'))
-    if len(srcs)!=23 or any(not (p/'SKILL.md').is_file() for p in srcs):
+    if len(srcs)!=24 or any(not (p/'SKILL.md').is_file() for p in srcs):
         raise SystemExit('incomplete bundle')
     for name in ('correctives','expression'):
         if not (ROOT/'skills'/('dream-blender-anime-'+name)/'scripts'/(name+'.py')).is_file():
             raise SystemExit('missing measurement script '+name)
+    for path in ('character/tools/wardrobe_check.py', 'clothing/references/refit.md'):
+        if not (ROOT/'skills'/('dream-blender-anime-'+path)).is_file():
+            raise SystemExit('missing wardrobe resource '+path)
+    loop = ROOT/'skills'/'dream-blender-anime-review-loop'
+    for entry in ('scripts/loop.py', 'scripts/probe_helper.py', 'references/rubric.md', 'references/handoff.md', 'references/landmarks.md'):
+        if not (loop/entry).is_file():
+            raise SystemExit('missing review-loop resource '+entry)
     todo=[]
     upgrade=set()
     for folder in srcs:

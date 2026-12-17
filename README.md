@@ -1,6 +1,6 @@
 # Dream Blender Anime
 
-把角色制作拆成 23 个可组合的 Skill，共用一套本地 Blender 工具。拿到角色图跑全流程，用 `$dream-blender-anime-character`。已有素体只换衣服，用 `$dream-blender-anime-clothing`。
+把角色制作拆成 24 个可组合的 Skill，共用一套本地 Blender 工具。拿到角色图跑全流程，用 `$dream-blender-anime-character`。已有素体只换衣服，用 `$dream-blender-anime-clothing`。
 
 **一键能到哪一步**　脚本能生成可编辑的参数化静态初稿，保存后重新打开，输出四视图与检查报告。指定原画的比例解读、版型细化、穿插修正由助手使用 Skill 在项目副本里完成。脚本没有图像识别模型。成品还需要审美复核、UV 整理、绑定和动作测试。
 
@@ -33,6 +33,24 @@ python dream.py demo --out output/first --overlaps
 
 > $dream-blender-anime-character 先只看参考。帮我按原图整理正侧背和缺少的斜视图，标明推断部位，先别改模型。
 
+## 制作与独立复审
+
+> $dream-blender-anime-review-loop 请用两个会话做角色建模。主会话制作，另一个独立审查。保留原设和已定脸型，需要时补结构参考。按同机位对照返修到 90 分，最多四轮。
+
+已有绑定时可把任务换成“复查屈膝，保留走跑”。制作方与审查方共用目标和证据，审查方独立判断。只有得到授权且宿主支持时才开独立会话。不能分工时保留待审状态。默认单项至少 8/10，审查者明确认可且主要问题已关闭，才能通过。详见[评分表](skills/dream-blender-anime-review-loop/references/rubric.md)和[交接方式](skills/dream-blender-anime-review-loop/references/handoff.md)。
+
+可从仓库运行 `python dream.py review-loop --help`，也可独立使用技能内的记录脚本。脚本只管理版本证据和评审结论，不调用模型、不自动启动会话。套件自测包含 `python tests/review_loop.py`。
+
+## 素体升级后继续用原来的衣服
+
+已经有衣服的工程可以先检查复用条件。命令读取两个保存过的工程，写一份 JSON 报告，原工程保持不变。
+
+```text
+python dream.py wardrobe-check --input wardrobe.blend --body Body --target latest.blend --collection Jacket --out output/refit
+```
+
+把示例里的 Body 和 Jacket 换成源身体对象名和衣装集合名。多个集合可以重复传入。报告列出身体点面索引、衣件 UV 与权重、实际使用的骨链和驱动引用。按[换装预检与局部改线](skills/dream-blender-anime-clothing/references/refit.md)判断是否要重连或局部修整，合身程度仍须用真实动作验证。
+
 ## 已有素体试衣
 
 需要从颈口到脚底的单个 A 姿身体，去掉头、发、服装与其他物体。OBJ 默认 Y 向上、正面朝 +Z，Z 向上且朝 -Y 时加 `--axis Z`。Blender 工程用 Z 向上且朝 -Y 的网格并指定对象名。更多输入限制见 [工具手册](skills/dream-blender-anime-character/references/tools.md)。
@@ -59,6 +77,7 @@ python dream.py export --input output/sailor/character.blend --format glb --outf
 | 开工与接续 | [brief](skills/dream-blender-anime-brief/SKILL.md) · [planning](skills/dream-blender-anime-planning/SKILL.md) | 参考缺口、关键取舍、每角色计划书 |
 | 造型与复查 | [art-direction](skills/dream-blender-anime-art-direction/SKILL.md) · [consistency](skills/dream-blender-anime-consistency/SKILL.md) | 三档远近、同机位轮廓和未参与调形的视角 |
 | 自动跑整角 | [character](skills/dream-blender-anime-character/SKILL.md) | 输入、冻结项、可编辑工程与实测范围 |
+| 双会话返修 | [review-loop](skills/dream-blender-anime-review-loop/SKILL.md) | 分工、评分、按需补参考、复审与停止记录 |
 | 定稿与校准 | [reference](skills/dream-blender-anime-reference/SKILL.md) · [review](skills/dream-blender-anime-review/SKILL.md) | 注册基准、独立检查点与同机位回看 |
 | 角色本体 | [head](skills/dream-blender-anime-head/SKILL.md) · [body](skills/dream-blender-anime-body/SKILL.md) · [hair](skills/dream-blender-anime-hair/SKILL.md) | 头身、掌足、分层发束与斜角检查 |
 | 换装 | [clothing](skills/dream-blender-anime-clothing/SKILL.md) · [accessories](skills/dream-blender-anime-accessories/SKILL.md) | 试穿、贴合与附着关系 |

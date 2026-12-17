@@ -23,7 +23,8 @@ def blender(script,*args,scene=None):
 def data(path):return json.loads((target/path).read_text(encoding='utf-8'))
 def digest(path):return hashlib.sha256((target/path).read_bytes()).digest()
 py(ROOT/'install.py')
-assert 'unchanged 23' in py(ROOT/'install.py')
+assert 'unchanged 24' in py(ROOT/'install.py')
+py(ROOT/'tests/review_loop.py')
 skills=target/'isolated'/'skills'
 tools=skills/'dream-blender-anime-character'/'tools'
 cli=tools/'dream.py'
@@ -78,6 +79,15 @@ for fmt in ('glb','fbx'):
     blender(ROOT/'tests/fixture.py','load',target/fmt/('character.'+fmt))
 fixture=target/'seam.blend'
 blender(ROOT/'tests/fixture.py',fixture)
+blender(ROOT/'tests/fixture.py','pose',tools,scene=fixture)
+flow_args=['--mesh','Left','--frames',1,2,'--report',target/'turn.json']
+blender('audit_flow.py',*flow_args,'--chain',0,1,2,scene=fixture)
+measured=data('turn.json')['samples']
+assert len(measured)==2 and all(abs(f['max_turn_deg']-90)<1e-6 and f['min_length_ratio']==1 for f in measured)
+invalid=cmd(a.blender.resolve(),'-b','--factory-startup','--disable-autoexec',fixture,'--python-exit-code','9',
+            '-P',tools/'audit_flow.py','--','--mesh','Left','--frames',1,2,'--chain',0,2,3,
+            '--report',target/'invalid.json',fail=True)
+assert 'not an evaluated edge' in invalid and not (target/'invalid.json').exists()
 blender('check_seams.py','--pair','Left','Right','--frames',1,2,'--expect-edges',1,'--max-gap-mm',.001,scene=fixture)
 # The gap already exists when measurement starts. Pair at rest, outside the sample.
 seam_args=['--pair','Left','Right','--bind-frame',1,'--frames',3,3,'--expect-edges',1]
@@ -118,6 +128,56 @@ assert data('trial/audit.json')['draft']=='outfit'
 assert digest(scene)==saved
 py(ROOT/'tests/motion_smoke.py','--blender',a.blender.resolve(),'--out',target/'dynamic')
 py(ROOT/'tests/deformation_smoke.py','--blender',a.blender.resolve(),'--out',target/'deformation')
+# A 2 mm helper offset at half weight contributes 1 mm with an unchanged chain.
+fixture=target/'helper_fixture.py'
+fixture.write_text("""import bpy
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.object.armature_add(enter_editmode=True)
+arm=bpy.context.object
+bones=arm.data.edit_bones
+bones[0].name='root'
+for name,z in [('mid',1),('end',2),('tip',1)]:
+    b=bones.new(name)
+    b.head=(0,0,z)
+    b.tail=(0,0,z+1)
+    b.parent=bones['root']
+bpy.ops.object.mode_set(mode='OBJECT')
+arm.pose.bones['tip'].driver_add('location',0).driver.expression='0.002*(frame-1)'
+bpy.ops.mesh.primitive_plane_add()
+body=bpy.context.object
+body.name='Probe'
+body.modifiers.new('Skin','ARMATURE').object=arm
+for n in ('mid','tip'):
+    body.vertex_groups.new(name=n).add([0],0.5,'REPLACE')
+""",encoding='utf-8')
+helper=skills/'dream-blender-anime-review-loop'/'scripts'/'probe_helper.py'
+cmd(a.blender.resolve(),'-b','--factory-startup','--disable-autoexec','--python-exit-code','9',
+    '-P',fixture,'-P',helper,'--','--mesh','Probe','--helper','tip','--chain','root','mid','end',
+    '--frames','1','1.5','2','--mm-per-bu','1000','--out','tip.json')
+samples=data('tip.json')['samples']
+assert len(samples)==3 and all(abs(s['peak_mm']-v)<0.001 for s,v in zip(samples,(0,.5,1)))
+assert samples[-1]['vertex']==0 and samples[-1]['weight']==.5
+# No scene saves in the preflight. Include hidden children and reject stale outputs.
+blender(ROOT/'tests/wardrobe_fixture.py',target)
+source_hash,target_hash=digest('clothes.blend'),digest('latest.blend')
+wardrobe=(cli,'wardrobe-check','--input','clothes.blend','--body','Body','--target','latest.blend',
+          '--target-body','Next','--collection','Coat','--mesh','Sleeve','--out','preflight')
+py(*wardrobe)
+report=data('preflight/wardrobe-check.json')
+stats=report['summary']
+assert stats['garments']==2 and stats['missing_uv']==1 and not stats['body_index_matches']
+assert stats['unweighted_vertices']==1 and stats['nonunit_vertices']==3
+assert stats['missing_bones']==['cuff'] and stats['added_bones']==['other']
+assert stats['rest_deltas']['root']['angle_deg']>1 and stats['used_chains_to_check']==['arm','cuff']
+assert stats['driver_input_review']['missing_target']==1 and stats['with_shape_keys']==1
+orphan=next(p for p in report['parts'] if p['name']=='Jacket')['orphan_channels'][0]
+assert orphan['driver_type']=='AVERAGE' and not orphan['literal_zero']
+assert orphan['shape']['max_local_bu']==.125 and orphan['shape']['nonzero_vertices']==1
+assert report['source']['sha256']==source_hash.hex() and report['target']['sha256']==target_hash.hex()
+assert digest('clothes.blend')==source_hash and digest('latest.blend')==target_hash
+py(*wardrobe,fail=True)
+py(*wardrobe[:-2],'--collection','Unknown','--out','no-garment',fail=True)
+assert not (target/'no-garment').exists()
 probe=skills/'dream-blender-anime-hair'/'SKILL.md'
 with probe.open('a',encoding='utf-8') as f:f.write('\nTest local edit\n')
 py(ROOT/'install.py',fail=True)

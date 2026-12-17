@@ -2,17 +2,19 @@
 from pathlib import Path
 import argparse,ast,hashlib,json,re,zipfile
 ROOT=Path(__file__).resolve().parent
-NAMES='brief planning art-direction consistency character reference review head hair body clothing accessories geometry material uv rig weights animation secondary-motion correctives expression delivery ue'.split()
-TOOLS='workflow audit_body audit_hair build_panels check_front check_head check_seams dream forms inspect_rig motion motion_worker skin mannequin match_views outfits render_views studio wardrobe'.split()
-REFS={'body':'form checks','character':'tools motion','clothing':'checks fit','hair':'checks hairmesh shape','head':'details shape tools'}
+NAMES='brief planning art-direction consistency character reference review review-loop head hair body clothing accessories geometry material uv rig weights animation secondary-motion correctives expression delivery ue'.split()
+TOOLS='workflow audit_body audit_hair audit_flow pose_targets build_panels check_front check_head check_seams dream forms inspect_rig motion motion_worker skin mannequin match_views outfits render_views studio wardrobe wardrobe_check'.split()
+REFS={'body':'form checks','character':'tools motion','clothing':'checks fit refit','hair':'checks hairmesh shape','head':'details shape tools','review-loop':'rubric handoff landmarks'}
 def bundle():
-    allowed=['README.md','install.py','dream.py','release.py','tests/smoke.py','tests/fixture.py','tests/motion_fixture.py','tests/motion_smoke.py','tests/deformation_fixture.py','tests/deformation_smoke.py','.gitignore','.gitattributes']
+    allowed=['README.md','install.py','dream.py','release.py','tests/smoke.py','tests/review_loop.py','tests/wardrobe_fixture.py','tests/fixture.py','tests/motion_fixture.py','tests/motion_smoke.py','tests/deformation_fixture.py','tests/deformation_smoke.py','.gitignore','.gitattributes']
     for name in NAMES:
         folder='skills/dream-blender-anime-'+name+'/'
         allowed.extend([folder+'SKILL.md',folder+'agents/openai.yaml'])
         allowed.extend(folder+'references/'+f+'.md' for f in REFS.get(name,'').split())
         if name in ('correctives','expression'):
             allowed.append(folder+'scripts/'+name+'.py')
+        if name=='review-loop':allowed.extend([folder+'scripts/loop.py',folder+'scripts/probe_helper.py'])
+        if name=='rig':allowed.append(folder+'scripts/scan_twist.py')
         if name=='character':
             allowed.extend(folder+'examples/'+k+'.json' for k in ('base','cardigan','rows','utility'))
             allowed.extend(folder+'tools/'+t+'.py' for t in TOOLS)
