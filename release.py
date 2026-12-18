@@ -18,7 +18,7 @@ def bundle():
         if name=='lod':allowed.append(folder+'scripts/plan_strips.py')
         if name=='rig':allowed.append(folder+'scripts/scan_twist.py')
         if name=='character':
-            allowed.extend(folder+'examples/'+k+'.json' for k in ('base','cardigan','rows','utility','compare-face'))
+            allowed.extend(folder+'examples/'+k+'.json' for k in ('base','cardigan','rows','utility','compare-face','compare-apose'))
             allowed.extend(folder+'tools/'+t+'.py' for t in TOOLS)
     allowed.extend(BASE_ASSETS)
     entries={}

@@ -126,6 +126,14 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
     check_comparison(root/'profile.json',root/'apose'/'comparison.json',model_hash,'body',binds)
     reject(lambda:check_comparison(root/'profile.json',root/'apose'/'comparison.json',model_hash,'body',
                                    dict(binds,A姿正面参考='old')))
+    assert '肩腕连线' in (root/'apose'/'index.html').read_text(encoding='utf8')
+    run(root,'outfit',dict(part='look',views=[body]))
+    def look(info):
+        check_comparison(root/'profile.json',root/'outfit'/'comparison.json',model_hash,'look',info)
+    outfit=dict(binds,主设对照=binds['素体全身'])
+    reject(lambda:look(outfit))
+    outfit['素体全身']='different body shot'
+    look(outfit)
     body['candidate']['points']['wrist_l']=[90,20]
     run(root,'tpose',dict(part='look',views=[body]),False)
     body['candidate']['points']['wrist_l']=[34,34]

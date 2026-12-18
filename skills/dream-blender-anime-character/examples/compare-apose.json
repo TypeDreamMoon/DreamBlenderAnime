@@ -1,0 +1,86 @@
+{
+  "part": "body",
+  "views": [
+    {
+      "name": "front",
+      "role": "fit",
+      "registered": true,
+      "reference": {
+        "image": "ref/body.png",
+        "mask": "ref/body_mask.png",
+        "points": {
+          "shoulder_l": [
+            430,
+            290
+          ],
+          "elbow_l": [
+            510,
+            370
+          ],
+          "wrist_l": [
+            585,
+            445
+          ],
+          "ankle_l": [
+            405,
+            884
+          ],
+          "shoulder_r": [
+            290,
+            290
+          ],
+          "elbow_r": [
+            210,
+            370
+          ],
+          "wrist_r": [
+            135,
+            445
+          ],
+          "ankle_r": [
+            315,
+            884
+          ]
+        }
+      },
+      "candidate": {
+        "image": "shot/body.png",
+        "mask": "shot/body_mask.png",
+        "points": {
+          "shoulder_l": [
+            432,
+            288
+          ],
+          "elbow_l": [
+            510,
+            363
+          ],
+          "wrist_l": [
+            587,
+            443
+          ],
+          "ankle_l": [
+            411,
+            884
+          ],
+          "shoulder_r": [
+            288,
+            288
+          ],
+          "elbow_r": [
+            210,
+            363
+          ],
+          "wrist_r": [
+            133,
+            443
+          ],
+          "ankle_r": [
+            309,
+            884
+          ]
+        }
+      }
+    }
+  ]
+}

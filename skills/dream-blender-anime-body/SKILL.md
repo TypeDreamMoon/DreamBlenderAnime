@@ -5,6 +5,8 @@ description: 在 Blender 中按二次元原画或多视图制作、校形和验�
 
 # Blender 二次元素体制作
 
+新游戏身体默认使用 A-Pose。先准备同一角色的独立 A 姿全身参考，建模后按[同姿量测](../dream-blender-anime-character/references/compare.md)核对身体轮廓、肩肘腕和足底。
+
 完整游戏人形先按[独立身体验收](../dream-blender-anime-character/references/production.md)核实项目标准和母版。先做完整中性身体及关节试摆，衣下遮罩和固定装束减面留在另一个副本。已有合格源可直接复查。
 
 附带[凛的身体素体](assets/Rin_Body.blend)，在 Blender 5.2.1 复开验证。优先使用用户指定的模型，缺少对照时可按[分体母版](../dream-blender-anime-character/references/bases.md)检查手足、关节环与比例。制作时另存项目副本，原文件无贴图和动作。

@@ -5,6 +5,8 @@ description: 在 Blender 中按已确认的素体和原画制作、修改、验�
 
 # Blender 二次元服装制作
 
+新游戏角色成衣使用[同角色 A-Pose 参考与同姿实拍](../dream-blender-anime-character/references/compare.md)单独验收。缺少时先查或按授权补足。已有其他静置姿势时不破坏绑定，可在副本摆出匹配的 A 姿。
+
 单独换装也走 [短访谈](../dream-blender-anime-brief/SKILL.md) 与 [计划书](../dream-blender-anime-planning/SKILL.md)。已有决定沿用。先按 [美术判断](../dream-blender-anime-art-direction/SKILL.md) 标出肩峰、袖口和衣摆各自的轮廓转折。比较带发和去发的同机位，分开排查衣身偏大、手臂姿态和头发遮挡。按 [跨视角复查](../dream-blender-anime-consistency/SKILL.md) 复测，不为一张正面图牺牲侧面松量。
 
 先确定本轮交付的是研究、参考图、首次制作、局部修整，还是保存。用户要先看参考就停在参考，确认方向后沿用同一个身体、姿势和比例。局部反馈从用户圈的部位和视角开始，保留已通过的剪影和配件位置。

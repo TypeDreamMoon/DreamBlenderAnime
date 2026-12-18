@@ -2,6 +2,14 @@
 
 适用于面部、发型、身体、服装等有可靠参考的部件。助手负责标注、生成对照、看图和修改。只读任务不运行命令。用户已有更明确的范围时遵循约定。
 
+## A-Pose 全身对照
+
+[示例](../examples/compare-apose.json)只示范字段。按实际图重标。正式游戏角色先按[开工要求](production.md)取得 A 姿，固定同一角色的全身正面、脚底和比例标尺。候选用同相机 A 姿实拍。双肩至腕的投影方向必须向外下张开，肘在中间。先把姿势对齐，方向不对时重新摆姿，不以关节差异为依据强改身体。
+
+分别建 body 和 look 配置，name 至少包含 front。points 要有 shoulder_l、elbow_l、wrist_l、ankle_l 和右侧对应的 _r，左右按角色自身。肩点取人体肩关节标记，不把袖山当作骨点。追加头顶、踝下足底、腰带、袖口、下摆等实际可见地标与局部区域。动作投影存在遮挡时补看同机位骨架，说明推断。apose_deg 报左右肩到腕的二维下倾角及差值，不是局部骨骼转角。自动方向检查只能筛掉典型 T 姿和交叉手臂，必须人工检查同姿程度。
+
+配置中的 reference.image 用开工登记的“A姿正面参考”，look 如另设“穿戴A姿参考”则使用该图。candidate.image 分别指向阶段记录的“素体全身”和“主设对照”。--model 分别指向该阶段工程。填写“A姿配置”“A姿报告”“同姿偏差与返修”“A姿复查结论”，确认有效后写“可继续”。不能用近景图或剧情姿势代替。
+
 ## 先准备面部三视图
 
 1. 正式新头模默认先取得同一角色的正面 front、严格侧面 side 和背面 back，斜侧约 30°–45° 另作未拟合的实拍复查。三视图分成三个独立文件。保留原图与来源，标明原设、用户确认的补图、待确认推断各占哪些区域。不要把上一角色、同一张图的镜像、当前模型自己的渲染当成原设。
@@ -14,13 +22,15 @@
 在工具包根目录执行。安装后用[实际入口](../tools/dream.py)替换 dream.py。独立 Python 需 NumPy 和 Pillow，大型轮廓可选 SciPy 加速。缺少时先查已安装环境，再按[依赖确认](providers.md)询问，不自动安装。
 
 ~~~text
+python dream.py compare --profile Hero/body.json --model Hero/Body.blend --out Hero/qa/body01
+python dream.py compare --profile Hero/look.json --model Hero/Look.blend --out Hero/qa/look01
 python dream.py compare --profile Hero/face.json --model Hero/Face.blend --out Hero/qa/face01
 python dream.py compare --profile Hero/hair.json --model Hero/Hair.blend --out Hero/qa/hair01
 ~~~
 
 先看[三视图配置示例](../examples/compare-face.json)。示例像素和画幅只示范格式，全部换成自己的实测。输入路径相对配置文件，使用正斜线，放在同一工作树内。阶段记录中的文件路径相对 Hero。每轮使用新输出目录。只在本地生成报告。网页通过相对路径读取原图与实拍，迁移时保留输入目录关系。
 
-- part 为 face、hair 或自定部件。views 中每个 name 唯一，role 取 fit 或 holdout。不要把已用于调形的视角写成 holdout。每个视角给 reference、candidate，可加同口径 before。每项的 image 为该视角完整原图或 Blender 实拍，mask 是与它同画幅的可见部件蒙版。仅单独试算可省 image 和 --model，正式验收两者都要有。
+- part 为 body、look、face、hair 或自定部件。views 中每个 name 唯一，role 取 fit 或 holdout。不要把已用于调形的视角写成 holdout。每个视角给 reference、candidate，可加同口径 before。每项的 image 为该视角完整原图或 Blender 实拍，mask 是与它同画幅的可见部件蒙版。仅单独试算可省 image 和 --model，正式验收两者都要有。
 - 原画按轮廓描出蒙版，候选用同相机的物件 ID、透明通道或纯色可见性渲染。隐藏范围要对称。脸部蒙版只含可比较头型，耳、下颌和颈口的截断口径一致。发型排除脸和服装本身，保留发束间可见空隙。灰度图白为目标，黑为背景，或用有效 alpha，阈值 128。黑目标浅底的二值图给该项加 "foreground":"dark"。不要将彩色原画亮度直接当作蒙版。先把蒙版叠回原图检查误选的背景、高光与阴影。
 - 坐标是左上角为零的像素中心，右和下为正。已严格对齐同尺寸画布才能设 "registered":true。否则给每项 anchors 提供至少三个同名、不共线、分布够开的独立锚点，同时在该视角给 max_anchor_px 指定允许的最大配准误差。只做平移、等比缩放和旋转。切勿用待评估点自我校准。优先用画幅标尺、未修改的稳定骨点或背景基准。姿态、透视、俯仰不匹配时先重拍，不靠非等比变形纠正。轮廓变换采用最近邻，亚像素差异应考虑栅格误差。
 - points 是不参与拟合的独立标志点。面部 front 至少标 eye_l、eye_r、nose、lip、chin，side 标 eye、nose、lip、chin、ear，back 标 ear_l、ear_r、crown。左右按角色自身。眼用中性瞳心，鼻尖、唇缝中心、颏底、耳根和颅顶按同一解剖位置。另加眼角、睑高、嘴角和下颌角等最容易影响辨识度的点。没有可靠眼口等结构的特殊角色记录替代量测，不伪造点位。

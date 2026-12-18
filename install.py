@@ -171,7 +171,10 @@ BEFORE_PRODUCTION = {
 }
 
 BEFORE_COMPARE = {
+    "dream-blender-anime-art-direction": "5d44adf362ad0573f627f0ff27c94d0d3185f6c917899212be333cce7a0f9a34",
+    "dream-blender-anime-body": "f26ddc6db558961dff0742fee8d303c8c69d7cfd059b0b09203bce4016f4fc83",
     "dream-blender-anime-character": "8f585451a6cf3408728f50071b7304b6ca3454499b256c1d46e8190249093848",
+    "dream-blender-anime-clothing": "16dcc47b27b2307f3184e866e60fd6df3c12a09c0ee705e2d28568b4a8cd7b38",
     "dream-blender-anime-consistency": "c17a16c31d5e87e6926f3572efb01a86ec44eadef32d3dae270e85c396d79b8d",
     "dream-blender-anime-hair": "34a032e1104d4a2efa70c981913473fb493d0177cda3b73b60239d126d2e4c7c",
     "dream-blender-anime-head": "c6bf48d05464590d93da52a3a94aa0b347af6fe90575c1a5192d42d6f41695b3",
@@ -218,7 +221,8 @@ def install():
                  'character/tools/inputs.py', 'character/references/providers.md',
                  'character/references/style.md', 'character/references/replay.md',
                  'hair/references/card-fitting.md', 'hair/references/production.md',
-                 'character/references/compare.md', 'character/examples/compare-face.json'):
+                 'character/references/compare.md', 'character/examples/compare-face.json',
+                 'character/examples/compare-apose.json'):
         if not (ROOT/'skills'/('dream-blender-anime-'+path)).is_file():
             raise SystemExit('missing portable resource '+path)
     loop = ROOT/'skills'/'dream-blender-anime-review-loop'
