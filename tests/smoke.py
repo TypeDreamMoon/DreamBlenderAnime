@@ -39,6 +39,24 @@ assert not data('demo/audit.json')['summary']['missing_uv']
 for view in ['front','side','turn','back']:assert (target/'demo'/(view+'.png')).stat().st_size>1000
 scene=target/'demo/character.blend'
 saved=digest(scene)
+# Rebuild a stock draft in a second directory from settings alone.
+import shutil
+source = target/'portable'
+source.mkdir()
+shutil.copyfile(target/'demo/settings.json', source/'settings.json')
+(source/'steps.md').write_text('demo --config settings.json --size 512 --overlaps', encoding='utf-8')
+py(cli,'inputs','pin',source/'inputs.json','--source','settings.json','--recipe','steps.md')
+moved = target/'second location'
+shutil.copytree(source, moved)
+py(cli,'inputs','check',moved/'inputs.json')
+py(cli,'demo','--config',moved/'settings.json','--out','replay','--size','512','--overlaps')
+assert data('demo/settings.json') == data('replay/settings.json')
+assert data('demo/pattern.json') == data('replay/pattern.json')
+def structure(folder):
+    report = data(folder+'/audit.json')
+    return {k: (m['vertices'], m['triangles'], m['evaluated_triangles'], m['uv'])
+            for k,m in report['meshes'].items()}
+assert structure('demo') and structure('demo') == structure('replay')
 from struct import unpack
 w,h=unpack('>II',(target/'demo/front.png').read_bytes()[16:24])
 probe=dict(size=[w,h],probes=[dict(edge='top',name='center',at=[w//2],range=[0,h-1])])
