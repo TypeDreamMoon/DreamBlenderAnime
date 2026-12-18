@@ -55,6 +55,9 @@ def measure(mode):
 def main():
     p=argparse.ArgumentParser(description='Dream • Blender anime character workshop')
     sys.path.insert(0,str(HERE))
+    if sys.argv[1:2] == ['prepare']:
+        from prepare import main as prepare
+        return prepare()
     if sys.argv[1:2] == ['retopo']:
         from retopo import main as retopo
         return retopo(binary)
@@ -66,7 +69,7 @@ def main():
         return launch(binary)
     if len(sys.argv)>1 and sys.argv[1] in MEASUREMENTS:
         return measure(sys.argv[1])
-    p.add_argument('action',choices=('inputs','retopo','doctor','demo','outfit','audit','export',*ACTIONS,*MEASUREMENTS))
+    p.add_argument('action',choices=('inputs','retopo','prepare','doctor','demo','outfit','audit','export',*ACTIONS,*MEASUREMENTS))
     p.add_argument('--blender',help='path to stock blender executable')
     p.add_argument('--out',type=Path,help='new or empty output folder')
     p.add_argument('--input',type=Path,help='Y-up OBJ or saved .blend')
@@ -110,6 +113,8 @@ def main():
         subprocess.run(cmd,check=True)
     if a.action=='doctor':
         run({'action':'doctor'})
+        print("Game character? Use dream.py prepare --project ROOT --name NAME --out Hero/start "
+              "to check standards and open the 5.2 bases. Doctor alone does not do this.")
         return
     if not a.out:p.error('provide --out')
     a.out=a.out.resolve()
