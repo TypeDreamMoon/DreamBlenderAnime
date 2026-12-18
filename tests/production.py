@@ -1,0 +1,100 @@
+"""Integration and refusal cases for new-character startup. Requires Blender 5.2+."""
+import argparse
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+p = argparse.ArgumentParser(description=__doc__)
+p.add_argument('--blender', required=True, type=Path)
+p.add_argument('--older', type=Path, help='optional incompatible Blender')
+p.add_argument('--skills', type=Path, default=ROOT/'skills')
+args = p.parse_args()
+tools = args.skills.resolve()/'dream-blender-anime-character'/'tools'
+sys.path.insert(0, str(tools))
+from stages import check_rig
+
+
+def run(*params, ok=True):
+    cmd = [sys.executable,'-B','-X','utf8',str(tools/'dream.py'),*map(str,params)]
+    r = subprocess.run(cmd, capture_output=True, encoding='utf8', errors='replace')
+    if (r.returncode == 0) != ok:
+        raise AssertionError((cmd,r.stdout[-800:],r.stderr[-800:]))
+    return r.stdout+r.stderr
+
+
+def put(path,data):
+    path.write_text(json.dumps(data,ensure_ascii=False),encoding='utf-8')
+
+
+(ROOT/'.tmp').mkdir(exist_ok=True)
+with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
+    project = Path(tmp)/'项目 文档'
+    (project/'Archive').mkdir(parents=True)
+    (project/'Archive'/'skeleton.md').write_text('Old skeleton',encoding='utf8')
+    (project/'Rig').mkdir()
+    (project/'Rig'/'人形骨骼标准.md').write_text('# 共用层级\n星珂单独定骨长',encoding='utf8')
+    (project/'Rig'/'check_skeleton.py').write_text('raise RuntimeError()',encoding='utf8')
+    (project/'Bio.md').write_text('角色表\n'*6+'## 星珂\n对话近景',encoding='utf8')
+    start = Path(tmp)/'星珂'/'start'
+    cmd = ['prepare','--project',project,'--name','星珂','--out',start,'--blender',args.blender]
+    run(*cmd)
+    run(*cmd,ok=False)
+    plan = json.loads((start/'stages.json').read_text(encoding='utf8'))
+    leads = json.loads((start/'sources.json').read_text(encoding='utf8'))['projects'][0]['candidates']
+    assert leads[0]['file']=='Rig/人形骨骼标准.md' and leads[0]['lines']['character']==[2]
+    assert leads[1]['lines']['section']==[7] and leads[-1]['historical']
+    assert any(row['file'].endswith('check_skeleton.py') for row in leads)
+    if args.older:
+        old = Path(tmp)/'old'
+        run(*cmd[:6],old,'--blender',args.older,ok=False)
+        assert (old/'sources.json').is_file() and not (old/'study.json').exists()
+
+    def stage(n,ok):
+        put(start/'stages.json',plan)
+        return run('stage','--start',start,'--through',n,ok=ok)
+
+    assert '项目' in stage(0,False)
+    plan['项目'].update({'用途与镜头':'剧情近景','主设与比例':'按正侧图标肩宽',
+                        '骨架依据':'自建骨架','预算与交付范围':'可编辑人形与压力动作'})
+    assert '人形骨骼标准' in stage(0,False)
+    plan['项目']['骨架依据']='人形骨骼标准.md 第 2 行，骨长由星珂的关节位置重定'
+    stage(0,True)
+    assert '母版' in stage(1,False)
+    plan['母版'].update({'面部保留与重做':'保留独立眨眼，重标眼距',
+                        '身体保留与重做':'按当前角色标定肘部轴与骨长','独立检查条件':'仰视说话'})
+    stage(1,True)
+    study = json.loads((start/'study.json').read_text(encoding='utf8'))
+    assert all(len(a['images'])==6 for a in study['assets'].values())
+    blink = study['assets']['Face']['controls']['eyeBlinkLeft']
+    blink['reset_mm']=1.
+    put(start/'study.json',study)
+    assert '回零' in stage(1,False)
+    blink['reset_mm']=0.
+    put(start/'study.json',study)
+    plan['面部'].update({'眼口结构与转面':'开口与侧面观察','表情过渡与复位':'眨眼检查',
+                        '面部工程':'copy.blend','无发斜侧':'a.png','眼口线框':'a.png','表情对照':'b.png'})
+    copy = start.parent/'copy.blend'
+    shutil.copyfile(args.skills/'dream-blender-anime-head/assets/Rin_Face.blend',copy)
+    assert '使用了母版' in stage(2,False)
+    # Signature-only fixtures exercise the duplicate-image guard, never claim geometry validation.
+    copy.write_bytes(b'BLENDER-test-fixture')
+    (start.parent/'a.png').write_bytes(b'\x89PNG\r\n\x1a\nmock')
+    assert '重复' in stage(2,False)
+    rig = start.parent/'rig.json'
+    row = dict(armature='Rig',unassigned=0,non_unit=0,over_limit=0,
+               frames={'1':{'max_world_displacement':0},'2':{'max_world_displacement':0}})
+    put(rig,{'Body':row})
+    try:
+        check_rig(rig)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('static rig accepted')
+    row['frames']['2']['max_world_displacement']=.03
+    put(rig,{'Body':row})
+    check_rig(rig)
+print('Production startup checks passed')

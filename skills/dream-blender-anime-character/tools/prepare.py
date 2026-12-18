@@ -146,6 +146,8 @@ def main():
             print('  ',item['file'],item['lines'],flush=True)
         if project['unreadable_or_large']:
             print('Partial scan, skipped files:',len(project['unreadable_or_large']))
+    from stages import template
+    template(out,a.name)
     exe = compatible(a.blender)
     parts = ['Body','Face'] if a.part=='both' else [a.part.title()]
     print('Inspecting bases with',exe,flush=True)
@@ -156,4 +158,4 @@ def main():
     if sorted(study['assets'])!=sorted(parts):
         raise SystemExit('Base study incomplete')
     print('Open sources.json and study.json.', 'Views pending.' if a.no_views else 'Inspect each PNG.')
-    print('Record applicable standards, transferred mechanisms and rejected assumptions before modeling.')
+    print('Fill stages.json: cite project rules, what transfers and what must be rebuilt. Then run dream.py stage --start',out,'--through 1')
