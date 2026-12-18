@@ -166,7 +166,28 @@ def delta(old,new):
                                   if v['distance_px']>old['landmarks'][k]['distance_px']+1e-6])
 
 
-def compare(root,view,dest,index):
+ARM_POINTS = {part+'_'+side for part in ('shoulder','elbow','wrist','ankle') for side in ('l','r')}
+
+
+def arm_angles(points):
+    """Measure the projection, not bone rotations. Image axes point right and down."""
+    missing = ARM_POINTS-set(points)
+    if missing:
+        raise ValueError(f"missing A-Pose landmarks {sorted(missing)}")
+    result = {}
+    for side in ('l','r'):
+        shoulder,elbow,wrist,ankle = (points[n+'_'+side] for n in ('shoulder','elbow','wrist','ankle'))
+        other = points['shoulder_'+('r' if side=='l' else 'l')]
+        outward = np.sign(shoulder[0]-other[0])
+        dx,dy = wrist-shoulder
+        if (not shoulder[1] < elbow[1] < wrist[1] < ankle[1] or dx*outward<=0
+                or not 0 < (elbow[0]-shoulder[0])*outward < abs(dx)):
+            raise ValueError(f"check A-Pose arm direction on {side}")
+        result[side] = round(math.degrees(math.atan2(dy, abs(dx))),3)
+    return result
+
+
+def compare(root,view,dest,index,part):
     name = view['name']
     if not isinstance(name,str) or not name.strip() or view['role'] not in ('fit','holdout'):
         raise ValueError("name the view and choose fit or holdout")
@@ -193,6 +214,13 @@ def compare(root,view,dest,index):
         if not (b&valid).any():
             raise ValueError("candidate foreground entirely excluded")
         data = overlap(a,b,valid)
+        if part in ('body','look') and name=='front':
+            ref_angles=arm_angles(ref[2])
+            aligned={k: np.array([z.real,z.imag]) for k,xy in obj[2].items()
+                     for z in [factor*complex(*xy)+offset]}
+            got=arm_angles(aligned)
+            data['apose_deg']={'reference':ref_angles,'candidate':got,
+                               'delta':{s:round(got[s]-ref_angles[s],3) for s in got}}
         data.update(source=obj[3],alignment=alignment,edges=contours(a,b,valid),regions={},landmarks={})
         for label,box in view.get('regions',{}).items():
             l,t,r,d=box
@@ -289,6 +317,9 @@ def page(results, profiles, root, dest):
             if s['landmarks']:
                 details=(f"<li>标志点平均误差 {s['landmark_mean_px']:.2f} px · 占参考蒙版高度 "
                          f"{s['landmark_mean_pct_height']:.2f}% · 最偏 {html.escape(s['worst_landmark'])}</li>")+details
+            if 'apose_deg' in s:
+                angles = s['apose_deg']['delta']
+                details=f'<li>肩腕连线相对水平下倾角差 · 左 {angles["l"]:+.2f}° · 右 {angles["r"]:+.2f}°</li>'+details
             viewer=lightbox(root,dest,spec,key,v)
             cards.append(f'<article><h3>{title} · IoU {s["iou_pct"]:.2f}%</h3>{viewer}'
                 f'<a href="{s["overlay"]}"><img src="{s["overlay"]}" alt="轮廓差异"></a>'
@@ -334,7 +365,7 @@ def main(args):
         if not all(v.get('reference',{}).get('mask') and v.get('candidate',{}).get('mask') for v in spec['views']):
             p.error('supply a reference and candidate mask per view')
         a.out.mkdir(parents=True,exist_ok=False)
-        views=report['views']=[compare(root,v,a.out,i) for i,v in enumerate(spec['views'],1)]
+        views=report['views']=[compare(root,v,a.out,i,spec['part']) for i,v in enumerate(spec['views'],1)]
         (a.out/'index.html').write_text(page(views,spec["views"],root,a.out.resolve()),encoding='utf8')
         with (a.out/'comparison.json').open('x',encoding='utf8') as f:
             json.dump(report,f,ensure_ascii=False,indent=2,allow_nan=False)

@@ -115,6 +115,21 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
         del face['views'][0][side]['points']['chin']
     run(root,'missing-chin',face)
     reject(lambda:verify('missing-chin'))
+    body={'name':'front','role':'fit','registered':True}
+    ref={'shoulder_l':[60,20],'elbow_l':[70,30],'wrist_l':[80,40],'ankle_l':[55,80],
+         'shoulder_r':[40,20],'elbow_r':[30,30],'wrist_r':[20,40],'ankle_r':[45,80]}
+    body['reference']=dict(image='frontreference.png',mask='ref.png',points=ref)
+    body['candidate']=dict(image='frontcandidate.png',mask='right.png',points=dict(ref))
+    report=run(root,'apose',dict(part='body',views=[body]))
+    assert report['candidate']['apose_deg']['candidate']=={'l':45.,'r':45.}
+    binds={'A姿正面参考':digest(root/'frontreference.png'),'素体全身':digest(root/'frontcandidate.png')}
+    check_comparison(root/'profile.json',root/'apose'/'comparison.json',model_hash,'body',binds)
+    reject(lambda:check_comparison(root/'profile.json',root/'apose'/'comparison.json',model_hash,'body',
+                                   dict(binds,A姿正面参考='old')))
+    body['candidate']['points']['wrist_l']=[90,20]
+    run(root,'tpose',dict(part='look',views=[body]),False)
+    body['candidate']['points']['wrist_l']=[34,34]
+    run(root,'crossed',dict(part='body',views=[body]),False)
     plan=hair_template()
     def check(phase):
         check_hair(root,plan,phase,set(),set(),{})

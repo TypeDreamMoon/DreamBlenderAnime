@@ -75,6 +75,11 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
     assert '回零' in stage(1,False)
     blink['reset_mm']=0.
     put(start/'study.json',study)
+    assert 'A-Pose' in stage('pose-ref',False)
+    plan['A姿参考'].update({'A姿正面参考':'pose.png','同角色来源与补图依据':'模拟独立姿态',
+                              '肩肘腕与足底标尺':'同一视角相同尺寸'})
+    (start.parent/'pose.png').write_bytes(b'\x89PNG\r\n\x1a\npose fixture')
+    stage('pose-ref',True)
     assert '背面参考' in stage('face-ref',False)
     # Distinct images are only fixtures for the evidence path checks.
     import struct, zlib

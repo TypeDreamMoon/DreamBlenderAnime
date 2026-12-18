@@ -158,6 +158,7 @@ def main():
     if sorted(study['assets'])!=sorted(parts):
         raise SystemExit('Base study incomplete')
     print('Open sources.json and study.json.', 'Views pending.' if a.no_views else 'Inspect each PNG.')
+    print('Default A-Pose: inspect a separate reference with --through pose-ref. Compare both body and clothed front views.')
     print('Before face modeling: supply front, side and back references. Use --through face-ref and dream.py compare.')
     print('Before clothing: evaluate Tripo + HairMesh, then --through hair-sample and --through hair.')
     print('Fill stages.json: cite project rules, what transfers and what must be rebuilt. Then run dream.py stage --start',out,'--through 1')

@@ -50,6 +50,31 @@ def evidence(path, role, kind, excluded, pictures):
     return fingerprint
 
 
+POSE_FIELDS = ('A姿正面参考','同角色来源与补图依据','肩肘腕与足底标尺')
+POSE_CHECKS = ('A姿配置','A姿报告','同姿偏差与返修','A姿复查结论')
+ACTING = ('剧情或关键镜头依据','眼神嘴角与头肩','重心手势与持物','最不像的地方与复查','美术复查结论','关键镜头对照')
+
+
+def pose_reference(root, record, excluded, pictures, files):
+    item = record.get('A姿参考',{})
+    if not all(meaningful(item.get(key)) for key in POSE_FIELDS):
+        raise ValueError('默认 A-Pose。需要同一角色正面 A 姿参考、出处和姿势标尺')
+    file = relative_file(root,item['A姿正面参考'])
+    files['A姿正面参考'] = evidence(file,'A姿正面参考','image',excluded,pictures)
+    if meaningful(item.get('穿戴A姿参考')):
+        ref = relative_file(root,item['穿戴A姿参考'])
+        files['穿戴A姿参考'] = evidence(ref,'穿戴A姿参考','image',excluded,pictures)
+
+
+def check_pose(root,item,files,label,part):
+    if not all(meaningful(item.get(k)) for k in POSE_CHECKS) or item['A姿复查结论']!='可继续':
+        raise ValueError(f'{label} 需完成 A-Pose 同姿量测与复查')
+    config = relative_file(root,item['A姿配置'])
+    report = relative_file(root,item['A姿报告'])
+    check_comparison(config,report,files[label],part,files)
+    files[part+'-A姿报告'] = digest(report)
+
+
 FACE_VIEWS = {
     'front': ('正面参考', {'eye_l','eye_r','nose','lip','chin'}),
     'side': ('侧面参考', {'eye','nose','lip','chin','ear'}),
@@ -105,6 +130,8 @@ def check_comparison(config, path, model_hash, part="hair", files=None):
         raise ValueError('缺少对照视角')
     if part=='face' and not set(FACE_VIEWS).issubset({v['name'] for v in views}):
         raise ValueError('面部量测须含 front、side、back 三个视角')
+    if part in ('body','look') and not any(v['name']=='front' for v in views):
+        raise ValueError('缺少正面 A-Pose 对照')
     local = False
     originals = set()
     renders = set()
@@ -133,6 +160,16 @@ def check_comparison(config, path, model_hash, part="hair", files=None):
             raise ValueError('模型实拍与参考必须独立，不可重复视角')
         originals.add(original)
         renders.add(render)
+        if part in ('body','look') and view['name']=='front':
+            expected = files['A姿正面参考']
+            if part=='look':
+                expected = files.get('穿戴A姿参考',expected)
+                if render==files['素体全身']:
+                    raise ValueError('穿戴版不能沿用素体实拍')
+            if original!=expected or 'apose_deg' not in view['candidate']:
+                raise ValueError('缺少原 A-Pose 依据或双臂角度')
+            if render!=files['素体全身' if part=='body' else '主设对照']:
+                raise ValueError('A-Pose 报告需对应本阶段提交的正面实拍')
         if part=='face' and view['name'] in FACE_VIEWS:
             role,keys = FACE_VIEWS[view['name']]
             if files[role]!=original:
@@ -192,11 +229,15 @@ def template(folder, name):
     data = {'角色': name}
     for index,label in enumerate(LABELS):
         if index==2:
+            data['A姿参考'] = dict.fromkeys((*POSE_FIELDS,'穿戴A姿参考'),'')
             data['面部参考'] = dict.fromkeys(REF_FIELDS,'')
         if index==4:
             data.update(hair_template())
         data[label] = dict.fromkeys((*DECISIONS[index],*FILES[index]), '')
     data['面部'].update(dict.fromkeys(('面部对照配置','面部量测报告','五官误差与返修','面部复查结论'),''))
+    for k in ('身体','穿戴'):
+        data[k].update(dict.fromkeys(POSE_CHECKS,''))
+    data['复审'].update(dict.fromkeys(ACTING,''))
     with (folder/'stages.json').open('x',encoding='utf-8') as f:
         json.dump(data,f,ensure_ascii=False,indent=2)
 
@@ -267,7 +308,7 @@ def check(folder, through):
     standards = [c['file'] for project in sources['projects'] for c in project['candidates']
                  if c['rank'] in (0,2) and 'rig' in c['lines'] and not c['historical']]
     excluded, pictures, files = set(),set(),{}
-    end = 1 if through=="face-ref" else 3 if through in HAIR_PHASES else through
+    end = 1 if through in ("pose-ref","face-ref") else 3 if through in HAIR_PHASES else through
     for stage,label in enumerate(LABELS[:end+1]):
         item = record[label]
         missing = [k for k in (*DECISIONS[stage],*FILES[stage]) if not meaningful(item.get(k))]
@@ -278,6 +319,8 @@ def check(folder, through):
         if stage == 1:
             excluded = check_study(folder)
             if through!=1:
+                pose_reference(folder.parent,record,excluded,pictures,files)
+            if through not in (1,"pose-ref"):
                 face_reference(folder.parent,record,excluded,pictures,files)
         for role,kind in FILES[stage].items():
             path = relative_file(folder.parent,item[role])
@@ -287,15 +330,26 @@ def check(folder, through):
             files[role] = fingerprint
         if stage==2:
             face_comparison(folder.parent,item,files)
-        if stage==3 and through!=3:
-            check_hair(folder.parent,record,through,excluded,pictures,files)
+        if stage==3:
+            check_pose(folder.parent,item,files,'身体工程','body')
+            if through!=3:
+                check_hair(folder.parent,record,through,excluded,pictures,files)
+        if stage==4:
+            check_pose(folder.parent,item,files,'整角工程','look')
+        if stage==6:
+            if not all(meaningful(item.get(k)) for k in ACTING) or item['美术复查结论']!='可继续':
+                raise ValueError('缺少关键镜头的神态、姿势与持物复查，或仍有未解决的美术问题')
+            pose = relative_file(folder.parent,item['关键镜头对照'])
+            files['关键镜头对照'] = evidence(pose,'关键镜头对照','image',excluded,pictures)
     return files
 
 
 def main(args):
     p = argparse.ArgumentParser(prog='dream.py stage', description=__doc__)
     if args==['--supplement']:
-        print(json.dumps({'面部参考':dict.fromkeys(REF_FIELDS,''),
+        print(json.dumps({'A姿参考':dict.fromkeys((*POSE_FIELDS,'穿戴A姿参考'),''),
+                          '身体':dict.fromkeys(POSE_CHECKS,''),'穿戴':dict.fromkeys(POSE_CHECKS,''),
+                          '复审':dict.fromkeys(ACTING,''),'面部参考':dict.fromkeys(REF_FIELDS,''),
                           '面部':dict.fromkeys(('面部对照配置','面部量测报告','五官误差与返修','面部复查结论'),''),
                           **hair_template()}, ensure_ascii=False,indent=2))
         return
@@ -303,7 +357,7 @@ def main(args):
         print(json.dumps(hair_template(),ensure_ascii=False,indent=2))
         return
     p.add_argument('--start',type=Path,required=True,help='prepare output directory')
-    p.add_argument('--through',choices=[*map(str,range(7)),'face-ref',*HAIR_PHASES],required=True)
+    p.add_argument('--through',choices=[*map(str,range(7)),'pose-ref','face-ref',*HAIR_PHASES],required=True)
     p.epilog='Use stage --supplement for the extra face and hair fields in older plans.'
     a = p.parse_args(args)
     try:
@@ -312,7 +366,7 @@ def main(args):
     except (OSError,ValueError,KeyError,TypeError,AttributeError) as exc:
         p.error(f'证据不足或格式错误。{exc}')
     if phase==1:
-        print('下一步先完成面部正、侧、背三视图和 --through face-ref。无发中性脸量测用 dream.py compare。')
+        print('下一步先校准同角色 A-Pose 并执行 --through pose-ref，再完成面部正、侧、背三视图和 --through face-ref。无发中性脸量测用 dream.py compare。')
     if phase==3:
         print('下一步先读 hair/SKILL.md 和 references/card-fitting.md。优先评估 Tripo + HairMesh，先过 --through hair-sample，再过 --through hair。')
     print('已核对记录至',a.through,LABELS[phase] if type(phase)==int else phase,'。内容、审美、独立评审和实机状态须另核。')
