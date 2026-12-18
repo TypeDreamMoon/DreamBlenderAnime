@@ -12,6 +12,8 @@ Tripo Studio MCP、HairMesh、VEd 和引擎按交付选用，包内含[操作与
 
 私有角色数据与通用工具分开迁移。先按[重建说明](skills/dream-blender-anime-character/references/replay.md)固定输入和制作步骤，用 python dream.py inputs check 核对已声明的文件，再重建和对照。清单核对无需 Blender，也不会执行项目脚本。
 
+四边面专项可接入 [quad-retopology 检查入口](skills/dream-blender-anime-character/references/retopo.md)。运行 python dream.py retopo --check 只检查文件，缺少时助手会先问是否安装。外部 Skill 不随本包分发。
+
 ## 使用方式
 
 把角色原图和希望保留的工程一起提供。助手先检查姿态、遮挡和参考冲突，按需集中问一次。可直接回复「按推荐来，标准精度，必要时补图，先做静态」。每名角色一份 CHARACTER.md，续作时带上这份记录。具体版型在项目里编写或复用，分享包不含任何角色私有资产。要复现定制服装需另带角色工程和版型源码。

@@ -123,8 +123,15 @@ PORTABLE_BASE = {
     "dream-blender-anime-hair": "0c6bbd627a2b7a2e54d658bb66d571eece74906e65e2873b735d4e43252fd5c8"
 }
 
+# Last portable suite before the optional topology bridge.
+BEFORE_RETOPO = {
+    "dream-blender-anime-body": "d67ced11350f0b7a7b1595d796a0a7ff4034c2b7fc406de91529d57270e02b5f",
+    "dream-blender-anime-character": "680f46dfe98d5225a1684c12943e389668d04c6136421a6fd9c20bcee48a305d",
+    "dream-blender-anime-geometry": "38c6f70c8af2e93ad6d35870ad2c1b5d123a71ab72f04b4ce30bcf13eb1ecef8",
+}
+
 def known(folder):
-    past = tuple(v.get(folder.name) for v in (V1, PREVIOUS, PREVIOUS_PATCH, V202, FLOW_BASE, POSE_BASE, FLEX_BASE, WARDROBE_BASE, PORTABLE_BASE))
+    past = tuple(v.get(folder.name) for v in (V1, PREVIOUS, PREVIOUS_PATCH, V202, FLOW_BASE, POSE_BASE, FLEX_BASE, WARDROBE_BASE, PORTABLE_BASE, BEFORE_RETOPO))
     return past + tuple(BUNDLES.get(folder.name, ()))
 
 def fingerprint(p):
@@ -152,7 +159,8 @@ def install():
                  'clothing/references/motion.md', 'ue/references/wardrobe.md'):
         if not (ROOT/'skills'/('dream-blender-anime-'+path)).is_file():
             raise SystemExit('missing wardrobe resource '+path)
-    for path in ('character/tools/inputs.py', 'character/references/providers.md',
+    for path in ('character/tools/retopo.py', 'character/references/retopo.md',
+                 'character/tools/inputs.py', 'character/references/providers.md',
                  'character/references/style.md', 'character/references/replay.md',
                  'hair/references/card-fitting.md'):
         if not (ROOT/'skills'/('dream-blender-anime-'+path)).is_file():
