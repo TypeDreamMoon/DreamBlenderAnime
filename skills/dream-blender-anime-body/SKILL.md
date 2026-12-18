@@ -5,7 +5,7 @@ description: 在 Blender 中按二次元原画或多视图制作、校形和验�
 
 # Blender 二次元素体制作
 
-需要素体库时先按[分体母版](../dream-blender-anime-character/references/bases.md)找用户指定角色的身体工程。用原有手足和关节环回看比例。只在练习或工具自测时用[Atlas 01](references/atlas.md)。
+需要素体库时先按[分体母版](../dream-blender-anime-character/references/bases.md)找用户指定角色的身体工程。用原有手足和关节环回看比例。
 
 需要四边面设计、主环复选、接口或边流度量时读[四边面与回路验收](../dream-blender-anime-character/references/retopo.md)，优先检查 quad-retopology。仅参考体型时按角色自身设计布线。
 

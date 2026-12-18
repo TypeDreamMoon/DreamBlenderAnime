@@ -47,12 +47,6 @@ python dream.py demo --out output/first --overlaps
 
 优先按[分体母版](skills/dream-blender-anime-character/references/bases.md)选择同一角色的身体或面部工程。两者单独保存与验收，配对时核对世界尺度、颈口、造型和动作。指定角色的私有模型由本地参考库提供，不进入通用工具包。
 
-## 工具自测用人台 · Atlas 01
-
-运行 python dream.py atlas --out output/atlas 生成完整四边面人形、绑定、压力动作、自由试摆副本、线框和多角度对照。打开输出的 index.html。复核主环和拓扑质量时可加 --retopo，缺少外部技能时先确认安装。无图形环境用 --no-views。参见 [Atlas 操作与限制](skills/dream-blender-anime-body/references/atlas.md)。
-
-参考库随套件提供程序化源码与校形数据，可按需在本机生成。当前包含一个中性训练素体，手指、头脸和鞋部经过简化。它独立于 demo 和 outfit，未绑定到特定游戏。
-
 ## 角色减面与 LOD
 
 用 [dream-blender-anime-lod](skills/dream-blender-anime-lod/SKILL.md) 梳理预算，区分发片重采样、服装修饰层调整和普通网格减线。[发片选排](skills/dream-blender-anime-lod/references/strips.md)可以对当前动作的多帧生成多档嵌套计划。网格重建、形变复核、引擎切档与性能验收各自记录。

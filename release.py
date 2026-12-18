@@ -3,8 +3,8 @@ from pathlib import Path
 import argparse,ast,hashlib,json,re,zipfile
 ROOT=Path(__file__).resolve().parent
 NAMES='brief planning art-direction consistency character reference review review-loop head hair body clothing accessories geometry material uv rig weights animation secondary-motion correctives expression delivery ue lod'.split()
-TOOLS='atlas_cli retopo inputs workflow audit_body audit_hair audit_flow pose_targets build_panels check_front check_head check_seams dream forms inspect_rig motion motion_worker skin mannequin match_views outfits render_views studio wardrobe wardrobe_check wardrobe_motion'.split()
-REFS={'lod':'strips review','body':'form checks atlas','character':'tools motion providers style replay retopo bases','clothing':'checks fit refit motion','ue':'wardrobe','hair':'checks hairmesh shape card-fitting','head':'details shape tools','review-loop':'rubric handoff landmarks'}
+TOOLS='retopo inputs workflow audit_body audit_hair audit_flow pose_targets build_panels check_front check_head check_seams dream forms inspect_rig motion motion_worker skin mannequin match_views outfits render_views studio wardrobe wardrobe_check wardrobe_motion'.split()
+REFS={'lod':'strips review','body':'form checks','character':'tools motion providers style replay retopo bases','clothing':'checks fit refit motion','ue':'wardrobe','hair':'checks hairmesh shape card-fitting','head':'details shape tools','review-loop':'rubric handoff landmarks'}
 def bundle():
     allowed=['README.md','install.py','dream.py','release.py','tests/smoke.py','tests/inputs.py','tests/lod.py','tests/review_loop.py','tests/wardrobe_fixture.py','tests/fixture.py','tests/motion_fixture.py','tests/motion_smoke.py','tests/deformation_fixture.py','tests/deformation_smoke.py','.gitignore','.gitattributes']
     for name in NAMES:
@@ -15,9 +15,6 @@ def bundle():
             allowed.append(folder+'scripts/'+name+'.py')
         if name=='review-loop':allowed.extend([folder+'scripts/loop.py',folder+'scripts/probe_helper.py'])
         if name=='lod':allowed.append(folder+'scripts/plan_strips.py')
-        if name=='body':
-            allowed.extend(folder + item for item in ('assets/atlas.html', 'scripts/atlas_cage.py',
-                           'scripts/atlas_fit.json', 'scripts/atlas.py', 'scripts/atlas_review.py'))
         if name=='rig':allowed.append(folder+'scripts/scan_twist.py')
         if name=='character':
             allowed.extend(folder+'examples/'+k+'.json' for k in ('base','cardigan','rows','utility'))

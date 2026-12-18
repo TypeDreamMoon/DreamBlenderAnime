@@ -130,15 +130,21 @@ BEFORE_RETOPO = {
     "dream-blender-anime-geometry": "38c6f70c8af2e93ad6d35870ad2c1b5d123a71ab72f04b4ce30bcf13eb1ecef8",
 }
 
-WITH_ATLAS = {
+PREVIOUS_REFERENCE = {
     "dream-blender-anime-body": "0b5fe37db8ca42ea9a4c187cedd3bea4623f369baccfc82fd42cd457be002d54",
     "dream-blender-anime-character": "6b77f6c945214b81163b38cbbd55d4c573752ef4f3129bc4d2a01eb58f01de68",
     "dream-blender-anime-hair": "3df7ab1b2e878fd9165ac41f03323450a5c7feaa53823df5cb7dca50908d5a20",
     "dream-blender-anime-head": "784b24f2b03b486e5e624af7b993e675954afa607e60645d1fd9a71116ca5516",
 }
 
+BEFORE_BASES = {
+    "dream-blender-anime-body": "c5e3a21bbcfb935c7ee93d9a07872cf98f96000dc960aafb8345249f3fe85058",
+    "dream-blender-anime-character": "6f8ea992be9504b45f1a0a8e77d75b849e5b709bbd0364b521667a23248dbbfc",
+    "dream-blender-anime-head": "6c6c1d864a7a5df9f7c13fe8255737a02a91f99c7caa3ef27b68b327cf420b3d",
+}
+
 def known(folder):
-    past = tuple(v.get(folder.name) for v in (V1, PREVIOUS, PREVIOUS_PATCH, V202, FLOW_BASE, POSE_BASE, FLEX_BASE, WARDROBE_BASE, PORTABLE_BASE, BEFORE_RETOPO, WITH_ATLAS))
+    past = tuple(v.get(folder.name) for v in (V1, PREVIOUS, PREVIOUS_PATCH, V202, FLOW_BASE, POSE_BASE, FLEX_BASE, WARDROBE_BASE, PORTABLE_BASE, BEFORE_RETOPO, PREVIOUS_REFERENCE, BEFORE_BASES))
     return past + tuple(BUNDLES.get(folder.name, ()))
 
 def fingerprint(p):
@@ -167,9 +173,7 @@ def install():
         if not (ROOT/'skills'/('dream-blender-anime-'+path)).is_file():
             raise SystemExit('missing wardrobe resource '+path)
     for path in ('lod/scripts/plan_strips.py', 'lod/references/strips.md', 'lod/references/review.md',
-                 'body/assets/atlas.html', 'body/references/atlas.md', 'body/scripts/atlas.py',
-                 'body/scripts/atlas_cage.py', 'body/scripts/atlas_fit.json', 'body/scripts/atlas_review.py',
-                 'character/references/bases.md', 'character/tools/atlas_cli.py', 'character/tools/retopo.py', 'character/references/retopo.md',
+                 'character/references/bases.md', 'character/tools/retopo.py', 'character/references/retopo.md',
                  'character/tools/inputs.py', 'character/references/providers.md',
                  'character/references/style.md', 'character/references/replay.md',
                  'hair/references/card-fitting.md'):
