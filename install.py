@@ -45,6 +45,10 @@ FLOW_BASE = {
 
 # Additional unmodified skill trees from prior offline bundles.
 BUNDLES = {
+    # Card fitting edition, before the shared provider guide.
+    "dream-blender-anime-hair": [
+        "16e38fdf5ed13852aea799d5259f586fcf72c6bdf4b0b2f596a2e45c1c93470a",
+    ],
     "dream-blender-anime-body": ["4388c1732b1afe1ec6c08db7fa5192b71eea1422081fec31f157058005644d40"],
     "dream-blender-anime-clothing": ["d0cd7072b9b1204d315f9cbc63f05ae4de130caebdc5538d18a68bced138413b"],
     "dream-blender-anime-review-loop": [
@@ -107,8 +111,20 @@ FLEX_BASE = {
     "dream-blender-anime-weights": "afc1edd69df375559025414dcdbcbfa9bc3b6dd6b256754a6f2b02e0b8d5619e"
 }
 
+# Unmodified suite immediately before portable inputs and style adaptation.
+PORTABLE_BASE = {
+    "dream-blender-anime-animation": "fe1915552efc4242ee816b02b4cdbf1f44a493dde7606eab62604c852a9f804a",
+    "dream-blender-anime-art-direction": "7604d5ce114e5bffbeac549248be5b829786eda286c52707bf00ed53de0c5203",
+    "dream-blender-anime-brief": "adc45eaee74efa2661164fb44dfc4839632aa5d61688fa7324c120f526f43385",
+    "dream-blender-anime-character": "e766966f3b27aad7e8bb61920762bb920011292dcf22e097c1e4cc2ee63729df",
+    "dream-blender-anime-correctives": "f0d12cf8cd48758adda6d40001c30d5460babffd39dd02618506ad58d5842bf2",
+    "dream-blender-anime-delivery": "222fd2f91dd4d01ed9c35341f7e4d2cd70f44bcbd3f95aab1130fcd0a125ac0b",
+    "dream-blender-anime-expression": "47032d6521084a1279b0b9f0a1e7a9cf6aeb0510cbfb49db9fa8f56e66a8a6fc",
+    "dream-blender-anime-hair": "0c6bbd627a2b7a2e54d658bb66d571eece74906e65e2873b735d4e43252fd5c8"
+}
+
 def known(folder):
-    past = tuple(v.get(folder.name) for v in (V1, PREVIOUS, PREVIOUS_PATCH, V202, FLOW_BASE, POSE_BASE, FLEX_BASE, WARDROBE_BASE))
+    past = tuple(v.get(folder.name) for v in (V1, PREVIOUS, PREVIOUS_PATCH, V202, FLOW_BASE, POSE_BASE, FLEX_BASE, WARDROBE_BASE, PORTABLE_BASE))
     return past + tuple(BUNDLES.get(folder.name, ()))
 
 def fingerprint(p):
@@ -136,6 +152,11 @@ def install():
                  'clothing/references/motion.md', 'ue/references/wardrobe.md'):
         if not (ROOT/'skills'/('dream-blender-anime-'+path)).is_file():
             raise SystemExit('missing wardrobe resource '+path)
+    for path in ('character/tools/inputs.py', 'character/references/providers.md',
+                 'character/references/style.md', 'character/references/replay.md',
+                 'hair/references/card-fitting.md'):
+        if not (ROOT/'skills'/('dream-blender-anime-'+path)).is_file():
+            raise SystemExit('missing portable resource '+path)
     loop = ROOT/'skills'/'dream-blender-anime-review-loop'
     for entry in ('scripts/loop.py', 'scripts/probe_helper.py', 'references/rubric.md', 'references/handoff.md', 'references/landmarks.md'):
         if not (loop/entry).is_file():

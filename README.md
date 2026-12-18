@@ -4,11 +4,19 @@
 
 **一键能到哪一步**　脚本能生成可编辑的参数化静态初稿，保存后重新打开，输出四视图与检查报告。指定原画的比例解读、版型细化、穿插修正由助手使用 Skill 在项目副本里完成。脚本没有图像识别模型。成品还需要审美复核、UV 整理、绑定和动作测试。
 
+## 换角色或换机器
+
+主入口支持风格化人物。按[画风与结构](skills/dream-blender-anime-character/references/style.md)选检查方式。Q 版、低模、硬壳和非标准人形需要各自的比例与结构。内置 demo 和 outfit 只覆盖有限人形与服装模板，其他设计由助手在项目副本定制。新角色不能直接沿用旧角色的顶点号、骨长和驱动参数。
+
+Tripo Studio MCP、HairMesh、VEd 和引擎按交付选用，包内含[操作与授权说明](skills/dream-blender-anime-character/references/providers.md)及[发片拟合方法](skills/dream-blender-anime-hair/references/card-fitting.md)。安装器只处理本套 Skill。需要安装、启用、登录、上传素材或消耗点数时分别核对授权。可选择本地方案，注明原生插件或云端步骤的缺口。
+
+私有角色数据与通用工具分开迁移。先按[重建说明](skills/dream-blender-anime-character/references/replay.md)固定输入和制作步骤，用 python dream.py inputs check 核对已声明的文件，再重建和对照。清单核对无需 Blender，也不会执行项目脚本。
+
 ## 使用方式
 
 把角色原图和希望保留的工程一起提供。助手先检查姿态、遮挡和参考冲突，按需集中问一次。可直接回复「按推荐来，标准精度，必要时补图，先做静态」。每名角色一份 CHARACTER.md，续作时带上这份记录。具体版型在项目里编写或复用，分享包不含任何角色私有资产。要复现定制服装需另带角色工程和版型源码。
 
-已装过 1.0、2.0.0 至 2.0.2 或旧离线包时，先运行 `python install.py --upgrade --check`，再运行 `python install.py --upgrade`。安装器只替换指纹匹配的原版，在技能目录旁备份。发现自行修改的版本会停止，保留自定义内容后手动合并。
+已装过旧版时，先运行 `python install.py --upgrade --check`，再运行 `python install.py --upgrade`。安装器只替换指纹匹配的原版，在技能目录旁备份。发现自行修改的版本会停止，保留自定义内容后手动合并。
 
 ## 发给朋友怎么用
 
@@ -121,6 +129,7 @@ python dream.py motion --input take.blend --armature Rig --root root --clip Walk
 ## 自测和分享
 
 ```text
+python tests/inputs.py
 python tests/smoke.py --blender "Blender可执行文件的完整路径" --out .tmp/verify
 python release.py --out dist/DreamBlenderAnime.zip
 ```
