@@ -43,7 +43,11 @@ python dream.py demo --out output/first --overlaps
 
 > $dream-blender-anime-character 先只看参考。帮我按原图整理正侧背和缺少的斜视图，标明推断部位，先别改模型。
 
-## 原创素体参考库 · Atlas 01
+## 身体和面部分开使用
+
+优先按[分体母版](skills/dream-blender-anime-character/references/bases.md)选择同一角色的身体或面部工程。两者单独保存与验收，配对时核对世界尺度、颈口、造型和动作。指定角色的私有模型由本地参考库提供，不进入通用工具包。
+
+## 工具自测用人台 · Atlas 01
 
 运行 python dream.py atlas --out output/atlas 生成完整四边面人形、绑定、压力动作、自由试摆副本、线框和多角度对照。打开输出的 index.html。复核主环和拓扑质量时可加 --retopo，缺少外部技能时先确认安装。无图形环境用 --no-views。参见 [Atlas 操作与限制](skills/dream-blender-anime-body/references/atlas.md)。
 

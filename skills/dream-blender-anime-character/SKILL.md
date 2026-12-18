@@ -27,7 +27,7 @@ description: 使用 Blender 从设定图制作或接续风格化角色，覆盖�
 
 设计或复查四边面、关节环、极点或接口时优先按[四边面与回路验收](references/retopo.md)使用可选的 quad-retopology。原画和素体用作比例依据时，不自动借用其布线。
 
-需要素体参考时可离线生成 [Atlas 01](../dream-blender-anime-body/references/atlas.md)，含独立动作与试摆工程、控制网与修形对照。先确认适用性，不能把参考样例当作用户角色的交付结果。
+需要素体时优先找[独立身体与面部母版](references/bases.md)，按任务分别装载，不把练习人台当作角色造型目标。Atlas 01 仅用于工具自测或用户指定的练习。
 
 制作游戏减面候选或核对面数时，按[角色减面与 LOD](../dream-blender-anime-lod/SKILL.md)区分蒙皮发片、衣装和通用网格。
 

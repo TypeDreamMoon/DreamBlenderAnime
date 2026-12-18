@@ -169,7 +169,7 @@ def install():
     for path in ('lod/scripts/plan_strips.py', 'lod/references/strips.md', 'lod/references/review.md',
                  'body/assets/atlas.html', 'body/references/atlas.md', 'body/scripts/atlas.py',
                  'body/scripts/atlas_cage.py', 'body/scripts/atlas_fit.json', 'body/scripts/atlas_review.py',
-                 'character/tools/atlas_cli.py', 'character/tools/retopo.py', 'character/references/retopo.md',
+                 'character/references/bases.md', 'character/tools/atlas_cli.py', 'character/tools/retopo.py', 'character/references/retopo.md',
                  'character/tools/inputs.py', 'character/references/providers.md',
                  'character/references/style.md', 'character/references/replay.md',
                  'hair/references/card-fitting.md'):
