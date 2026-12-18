@@ -23,8 +23,10 @@ def blender(script,*args,scene=None):
 def data(path):return json.loads((target/path).read_text(encoding='utf-8'))
 def digest(path):return hashlib.sha256((target/path).read_bytes()).digest()
 py(ROOT/'install.py')
-assert 'unchanged 24' in py(ROOT/'install.py')
+assert 'unchanged 25' in py(ROOT/'install.py')
 py(ROOT/'tests/review_loop.py')
+cmd(a.blender.resolve(),'--background','--factory-startup','--disable-autoexec',
+    '--python-exit-code','9','-P',ROOT/'tests/lod.py')
 skills=target/'isolated'/'skills'
 tools=skills/'dream-blender-anime-character'/'tools'
 cli=tools/'dream.py'

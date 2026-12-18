@@ -1,6 +1,6 @@
 # Dream Blender Anime
 
-把角色制作拆成 24 个可组合的 Skill，共用一套本地 Blender 工具。拿到角色图跑全流程，用 `$dream-blender-anime-character`。已有素体只换衣服，用 `$dream-blender-anime-clothing`。
+把角色制作拆成 25 个可组合的 Skill，共用一套本地 Blender 工具。拿到角色图跑全流程，用 `$dream-blender-anime-character`。已有素体只换衣服，用 `$dream-blender-anime-clothing`。
 
 **一键能到哪一步**　脚本能生成可编辑的参数化静态初稿，保存后重新打开，输出四视图与检查报告。指定原画的比例解读、版型细化、穿插修正由助手使用 Skill 在项目副本里完成。脚本没有图像识别模型。成品还需要审美复核、UV 整理、绑定和动作测试。
 
@@ -48,6 +48,10 @@ python dream.py demo --out output/first --overlaps
 运行 python dream.py atlas --out output/atlas 生成完整四边面人形、绑定、压力动作、自由试摆副本、线框和多角度对照。打开输出的 index.html。复核主环和拓扑质量时可加 --retopo，缺少外部技能时先确认安装。无图形环境用 --no-views。参见 [Atlas 操作与限制](skills/dream-blender-anime-body/references/atlas.md)。
 
 参考库随套件提供程序化源码与校形数据，可按需在本机生成。当前包含一个中性训练素体，手指、头脸和鞋部经过简化。它独立于 demo 和 outfit，未绑定到特定游戏。
+
+## 角色减面与 LOD
+
+用 [dream-blender-anime-lod](skills/dream-blender-anime-lod/SKILL.md) 梳理预算，区分发片重采样、服装修饰层调整和普通网格减线。[发片选排](skills/dream-blender-anime-lod/references/strips.md)可以对当前动作的多帧生成多档嵌套计划。网格重建、形变复核、引擎切档与性能验收各自记录。
 
 ## 制作与独立复审
 

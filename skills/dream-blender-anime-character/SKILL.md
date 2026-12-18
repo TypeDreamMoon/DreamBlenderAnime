@@ -29,6 +29,8 @@ description: 使用 Blender 从设定图制作或接续风格化角色，覆盖�
 
 需要素体参考时可离线生成 [Atlas 01](../dream-blender-anime-body/references/atlas.md)，含独立动作与试摆工程、控制网与修形对照。先确认适用性，不能把参考样例当作用户角色的交付结果。
 
+制作游戏减面候选或核对面数时，按[角色减面与 LOD](../dream-blender-anime-lod/SKILL.md)区分蒙皮发片、衣装和通用网格。
+
 ## 分步执行
 
 按需读相邻目录中的 SKILL.md。已授权且确需独立复审时使用[制作与审查](../dream-blender-anime-review-loop/SKILL.md)，同一执行者的复看标成自检。每一步用保存的真实渲染回看，修正最显著偏差。先保证主视角，再看未参与拟合的角度。已确认区域出现回归时缩小操作范围并复测。
