@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dream · 角色减面与 LOD"
+  short_description: "按镜头和三角面预算简化蒙皮发片、服装与角色网格，检查形变和交付风险"
+  default_prompt: "请用 $dream-blender-anime-lod 检查角色预算和关键角度，给出减面候选并验证蒙皮与动作。"
