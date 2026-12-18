@@ -5,6 +5,8 @@ description: 在 Blender 中按二次元原画或多视图制作、校形和验�
 
 # Blender 二次元素体制作
 
+完整游戏人形先按[独立身体验收](../dream-blender-anime-character/references/production.md)核实项目标准和母版。先做完整中性身体及关节试摆，衣下遮罩和固定装束减面留在另一个副本。已有合格源可直接复查。
+
 附带[凛的身体素体](assets/Rin_Body.blend)，在 Blender 5.2.1 复开验证。优先使用用户指定的模型，缺少对照时可按[分体母版](../dream-blender-anime-character/references/bases.md)检查手足、关节环与比例。制作时另存项目副本，原文件无贴图和动作。
 
 需要四边面设计、主环复选、接口或边流度量时读[四边面与回路验收](../dream-blender-anime-character/references/retopo.md)，优先检查 quad-retopology。仅参考体型时按角色自身设计布线。

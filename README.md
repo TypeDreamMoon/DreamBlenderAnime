@@ -4,6 +4,19 @@
 
 **一键能到哪一步**　脚本能生成可编辑的参数化静态初稿，保存后重新打开，输出四视图与检查报告。指定原画的比例解读、版型细化、穿插修正由助手使用 Skill 在项目副本里完成。脚本没有图像识别模型。成品还需要审美复核、UV 整理、绑定和动作测试。
 
+## 第一次制作游戏角色
+
+> $dream-blender-anime-character 用项目现有资料制作这个游戏角色。
+
+完整游戏人形由助手先查项目约定、打开内置母版、实测控制器，写明可迁移的方法与需要重新设计的部分。默认先做无发头脸和完整中性身体，再验证穿戴、姿态与表情。助手负责保存证据与返修。已有角色、指定局部或仅评审时沿用原范围。
+
+~~~text
+python dream.py prepare --project ProjectRoot --name Hero --out Hero/start
+python dream.py stage --start Hero/start --through 1
+~~~
+
+两条命令之间要阅读项目原文与实拍，并填写 stages.json 前两项。设计资料和游戏工程可以分别传 --project。详见[七个制作阶段](skills/dream-blender-anime-character/references/production.md)。prepare 会查找 Blender 5.2 或更新版本。没有兼容版本时保留规范候选，不能把缺失的母版实测记为完成。doctor 和 demo 只验证基础环境与起稿能力。
+
 ## 换角色或换机器
 
 主入口支持风格化人物。按[画风与结构](skills/dream-blender-anime-character/references/style.md)选检查方式。Q 版、低模、硬壳和非标准人形需要各自的比例与结构。内置 demo 和 outfit 只覆盖有限人形与服装模板，其他设计由助手在项目副本定制。新角色不能直接沿用旧角色的顶点号、骨长和驱动参数。
@@ -142,6 +155,7 @@ python dream.py motion --input take.blend --armature Rig --root root --clip Walk
 
 ```text
 python tests/inputs.py
+python tests/production.py --blender "Blender 5.2 可执行文件的完整路径"
 python tests/smoke.py --blender "Blender可执行文件的完整路径" --out .tmp/verify
 python release.py --out dist/DreamBlenderAnime.zip
 ```

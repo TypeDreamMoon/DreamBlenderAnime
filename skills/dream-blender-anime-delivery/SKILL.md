@@ -5,6 +5,8 @@ description: 整理 Blender 可编辑工程、贴图、预览与实测记录，�
 
 # 复开验收并打包交付
 
+完整游戏人形交付前按[制作阶段](../dream-blender-anime-character/references/production.md)复查同一候选。打开工程和图，确认记录对应当前版本。自检、独立复审、用户认可与引擎验收分别报告，缺少实测时写清影响范围。
+
 收尾更新 [角色计划书](../dream-blender-anime-planning/SKILL.md)。按约定逐项列可编辑工程、控制网、UV 和基础贴图情况，绑定与动作优先列为选做，额外引擎工作按需求开展。直出模板与按图精修分别留证，旧版对照须同尺度。
 
 复现制作过程或换机时，按[重建输入与验收](../dream-blender-anime-character/references/replay.md)区分工具包、私有输入包和答案，先核对输入再复跑。

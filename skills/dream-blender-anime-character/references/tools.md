@@ -4,6 +4,10 @@
 
 权重、动作、次级运动与骨架动画 FBX 的参数和判读见[动态工具手册](motion.md)。`correctives` 的截面比例、射线与异常标记见[姿态修形](../../dream-blender-anime-correctives/SKILL.md)。`expression` 的表情通道、峰值时差、点距与重建误差见[表情](../../dream-blender-anime-expression/SKILL.md)。
 
+## 新游戏人形
+
+先执行 [prepare 和 stage](production.md)。prepare 在允许的项目根内查找标准，实际打开两份参考，测量控制器并保存实拍。stage 检查记录和文件，不执行项目脚本。基础工具可用 Blender 4.5，母版研究需兼容 Blender 5.2 的版本。
+
 ## 输入契约
 
 - `doctor` 检查后台 Blender 版本与 NumPy。选择程序的顺序为显式 `--blender`、BLENDER_BIN、PATH、系统常见目录。真正的保存、图形与导出可用性看 smoke.py。
