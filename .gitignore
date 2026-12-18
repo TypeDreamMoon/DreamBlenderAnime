@@ -2,6 +2,8 @@
 __pycache__/
 *.py[cod]
 *.blend*
+!skills/dream-blender-anime-body/assets/Rin_Body.blend
+!skills/dream-blender-anime-head/assets/Rin_Face.blend
 *.obj
 *.glb
 *.fbx

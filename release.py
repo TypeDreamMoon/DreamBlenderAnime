@@ -1,6 +1,7 @@
 """Build a reproducible offline source bundle from an explicit allowlist."""
 from pathlib import Path
 import argparse,ast,hashlib,json,re,zipfile
+from install import BASE_ASSETS, read_base
 ROOT=Path(__file__).resolve().parent
 NAMES='brief planning art-direction consistency character reference review review-loop head hair body clothing accessories geometry material uv rig weights animation secondary-motion correctives expression delivery ue lod'.split()
 TOOLS='retopo inputs workflow audit_body audit_hair audit_flow pose_targets build_panels check_front check_head check_seams dream forms inspect_rig motion motion_worker skin mannequin match_views outfits render_views studio wardrobe wardrobe_check wardrobe_motion'.split()
@@ -19,10 +20,14 @@ def bundle():
         if name=='character':
             allowed.extend(folder+'examples/'+k+'.json' for k in ('base','cardigan','rows','utility'))
             allowed.extend(folder+'tools/'+t+'.py' for t in TOOLS)
+    allowed.extend(BASE_ASSETS)
     entries={}
     for name in allowed:
         path=ROOT/name
         if path.is_symlink() or not path.resolve().is_relative_to(ROOT):raise ValueError(name)
+        if name in BASE_ASSETS:
+            entries[name] = read_base(name, ROOT)
+            continue
         s=path.read_text(encoding='utf-8-sig')
         if path.suffix=='.py':ast.parse(s)
         if path.suffix=='.json':json.loads(s)

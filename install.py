@@ -2,6 +2,23 @@
 from pathlib import Path
 import argparse, os, shutil, hashlib, tempfile
 ROOT=Path(__file__).resolve().parent
+# Only these audited texture-free, action-free models belong in the suite.
+BASE_ASSETS = {
+    "skills/dream-blender-anime-body/assets/Rin_Body.blend": "8a47eb6ab0646c1f86e03349814c5f93d73717e37af41d7700f5084127ef838f",
+    "skills/dream-blender-anime-head/assets/Rin_Face.blend": "a070972c2f6ddec16f2033c68e36f5c4aee6745fe23ee02b136c4e718fabc1f1",
+}
+
+
+def read_base(name, root):
+    path = root / name
+    if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(root):
+        raise ValueError("missing or linked reference model: " + name)
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != BASE_ASSETS[name]:
+        raise ValueError("reference model differs from the approved asset: " + name)
+    return raw
+
+
 def files(path):
     return {p.relative_to(path):hashlib.sha256(p.read_bytes()).digest()
             for p in path.rglob('*') if p.is_file() and '__pycache__' not in p.parts and p.suffix!='.pyc'}
@@ -152,7 +169,10 @@ def fingerprint(p):
     for f in sorted(p.rglob("*"), key=lambda f:f.as_posix()):
         if f.is_file() and "__pycache__" not in f.parts and f.suffix!=".pyc":
             stream.extend(f.relative_to(p).as_posix().encode()+bytes(1))
-            stream.extend(hashlib.sha256(f.read_bytes().replace(bytes([13,10]),bytes([10]))).digest())
+            contents = f.read_bytes()
+            if f.suffix.lower() != ".blend":
+                contents = contents.replace(bytes([13,10]),bytes([10]))
+            stream.extend(hashlib.sha256(contents).digest())
     return hashlib.sha256(stream).hexdigest()
 
 def install():
@@ -165,6 +185,8 @@ def install():
     srcs=sorted((ROOT/'skills').glob('dream-blender-anime-*'))
     if len(srcs)!=25 or any(not (p/'SKILL.md').is_file() for p in srcs):
         raise SystemExit('incomplete bundle')
+    for name in BASE_ASSETS:
+        read_base(name, ROOT)
     for name in ('correctives','expression'):
         if not (ROOT/'skills'/('dream-blender-anime-'+name)/'scripts'/(name+'.py')).is_file():
             raise SystemExit('missing measurement script '+name)
