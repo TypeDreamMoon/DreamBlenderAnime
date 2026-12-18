@@ -1,9 +1,11 @@
 ---
 name: dream-blender-anime-brief
-description: 二次元角色和换装开工前审图、梳理冲突并做一次短访谈。适合收到一组图、一句话直出需求或接续旧角色。
+description: 风格化角色和换装开工前审图、梳理冲突并做一次短访谈。适合收到一组图、一句话直出需求或接续旧角色。
 ---
 
 # 先看现有信息，再问会改变结果的问题
+
+不同画风或比例优先读[角色适配](../dream-blender-anime-character/references/style.md)。有插件或云服务需求时按[工具选择](../dream-blender-anime-character/references/providers.md)核对授权。
 
 读同一角色的 CHARACTER.md、最新纠正、实际参考与可用工程。列出已定项、可推断项、选错会返工的项。区分图中文字、用户标注和明确指令。用两三句话告诉用户你看到了什么。
 
