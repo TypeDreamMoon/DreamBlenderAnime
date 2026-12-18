@@ -100,6 +100,15 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
     x=run(root,'three',face)['candidate']
     assert x['landmark_mean_px']==0 and x['iou_pct']==60
     verify('three')
+    html=(root/'three'/'index.html').read_text(encoding='utf8')
+    assert html.count('type="range"')==3 and 'frontreference.png' in html and 'frontcandidate.png' in html
+    face['views'][0]['candidate']['points']['chin']=[28,31]
+    changed=run(root,'changed-chin',face)['candidate']
+    assert changed['worst_landmark']=='chin' and changed['landmark_mean_px']>0
+    assert changed['iou_pct']==x['iou_pct']
+    wrong=dict(files)
+    wrong['背面参考']='stale'
+    reject(lambda:check_comparison(root/'profile.json',root/'changed-chin'/'comparison.json',model_hash,'face',wrong))
     run(root,'single',dict(part='face',views=face['views'][:1]))
     reject(lambda:verify('single'))
     for side in ('reference','candidate'):

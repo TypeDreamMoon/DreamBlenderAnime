@@ -3,6 +3,8 @@ import argparse
 import html
 import json
 import math
+import os
+from urllib.parse import quote
 from pathlib import Path
 
 from inputs import digest, relative_file, unique_keys
@@ -202,6 +204,9 @@ def compare(root,view,dest,index):
             raise ValueError("different landmark sets; remove obscured points from both")
         for label,(x,y) in ref[2].items():
             q=factor*complex(*obj[2][label])+offset
+            if (any(np.allclose([x,y],pt,atol=1e-6,rtol=0) for pt in ref[1].values())
+                    or any(np.allclose(obj[2][label],pt,atol=1e-6,rtol=0) for pt in obj[1].values())):
+                raise ValueError(f"{label} duplicates a registration anchor")
             if not (0<=q.real<w and 0<=q.imag<h and valid[int(y),int(x)] and valid[int(q.imag),int(q.real)]):
                 raise ValueError(f"{label} is outside the measured area")
             diff=q-complex(x,y)
@@ -231,9 +236,46 @@ def compare(root,view,dest,index):
     return report
 
 
-def page(results):
+def lightbox(root, dest, spec, key, view):
+    """Blend same-canvas previews in the browser. Inputs stay in their project."""
+    if 'image' not in spec['reference'] or 'image' not in spec[key]:
+        return ''
+    w,h=view['size']
+    def picture(item, style):
+        src=relative_file(root,item['image'])
+        try:
+            url=quote(os.path.relpath(src,dest).replace(os.sep,'/'),safe='/')
+        except ValueError:
+            return ''
+        return f'<image width="{style[0]}" height="{style[1]}" href="{url}" {style[2]}/>'
+    ref=picture(spec['reference'],(w,h,''))
+    s=view[key]
+    align=s['alignment']
+    dx,dy=align.get('offset_xy',[0,0])
+    m=align.get('scale',1)*np.exp(1j*math.radians(align.get('rotation_deg',0)))
+    # Raster indices denote pixel centres, SVG coordinates denote pixel corners.
+    shift=complex(dx,dy)+(.5+.5j)*(1-m)
+    tr=f'matrix({m.real} {m.imag} {-m.imag} {m.real} {shift.real} {shift.imag})'
+    with Image.open(relative_file(root,spec[key]['image'])) as im:
+        obj=picture(spec[key],(*im.size,f'transform="{tr}" opacity=".5" class="model"'))
+    if not ref or not obj:
+        return '<p>原图与报告请保存在同一卷，才能叠放查看。</p>'
+    marks=[]
+    radius=max(1,min(w,h)*.004)
+    for name,point in s['landmarks'].items():
+        x,y=[n+.5 for n in point['reference_xy']]
+        u,v=x+point['dx_px'],y+point['dy_px']
+        marks.append(f'<g><title>{html.escape(name)}</title><path d="M{x} {y}L{u} {v}" stroke="#183443"/>'
+                     f'<circle cx="{x}" cy="{y}" r="{radius}" fill="none" stroke="#d02f2b"/>'
+                     f'<circle cx="{u}" cy="{v}" r="{radius*.6}" fill="#0075c4"/></g>')
+    return (f'<div><svg viewBox="0 0 {w} {h}">{ref}{obj}{"".join(marks)}</svg>'
+            '<label>参考 <input type="range" min="0" max="100" value="50" '
+            'oninput="this.closest(\'div\').querySelector(\'.model\').setAttribute(\'opacity\',this.value/100)"> 实拍</label></div>')
+
+
+def page(results, profiles, root, dest):
     rows=[]
-    for v in results:
+    for v,spec in zip(results,profiles):
         cards=[]
         for key,title in [('before','调整前'),('candidate','当前稿')]:
             if key not in v:
@@ -247,7 +289,8 @@ def page(results):
             if s['landmarks']:
                 details=(f"<li>标志点平均误差 {s['landmark_mean_px']:.2f} px · 占参考蒙版高度 "
                          f"{s['landmark_mean_pct_height']:.2f}% · 最偏 {html.escape(s['worst_landmark'])}</li>")+details
-            cards.append(f'<article><h3>{title} · IoU {s["iou_pct"]:.2f}%</h3>'
+            viewer=lightbox(root,dest,spec,key,v)
+            cards.append(f'<article><h3>{title} · IoU {s["iou_pct"]:.2f}%</h3>{viewer}'
                 f'<a href="{s["overlay"]}"><img src="{s["overlay"]}" alt="轮廓差异"></a>'
                 f'<p>边界 P95 {edges["p95_px"]:.2f} px · 最大 {edges["max_px"]:.2f} px '
                 f'@ {edges["worst_xy"]}</p><ul>{details}</ul></article>')
@@ -260,10 +303,10 @@ def page(results):
         rows.append(f'<h2>{html.escape(v["name"])} · {v["role"]}{note}</h2><p>参考前景排除 {v["ignored_reference_pct"]:.2f}% · '+('轮廓接触画框，仅比较画内' if v['candidate']['border_contact'] else '轮廓未触框')+'</p><section>'+''.join(cards)+'</section>')
     return """<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>参考轮廓对照</title><style>body{max-width:1180px;margin:auto;padding:2rem;font:16px/1.55 system-ui;color:#263d51}
-section{display:flex;gap:24px;flex-wrap:wrap}article{flex:1 1 340px}img{width:100%;max-height:68vh;object-fit:contain}
+section{display:flex;gap:24px;flex-wrap:wrap}article{flex:1 1 340px}svg{width:100%;max-height:55vh}label{display:block;text-align:center}input{width:60%}img{width:100%;max-height:68vh;object-fit:contain}
 b{color:#ca362d}strong{color:#147dc2}h2{border-top:1px solid #ccd6df;padding-top:1rem}</style>
 <h1>参考轮廓对照</h1><p>深色为重叠，<b>红色为缺少</b>，<strong>蓝色为多出</strong>，灰色为排除区。
-以参考图像素计，向右、向下为正。IoU 表示可见区域交并比，不评价美术质量。点击图查看原尺寸。</p>""" + ''.join(rows) + '</html>'
+叠图中红圈为参考地标，蓝点为实拍地标。以参考图像素计，向右、向下为正。IoU 表示可见区域交并比，不评价美术质量。点击图查看原尺寸。</p>""" + ''.join(rows) + '</html>'
 
 
 def main(args):
@@ -288,9 +331,11 @@ def main(args):
         report=dict(schema='dream-compare/1',part=spec['part'],profile_sha256=digest(a.profile))
         if a.model:
             report['model_sha256']=digest(a.model)
+        if not all(v.get('reference',{}).get('mask') and v.get('candidate',{}).get('mask') for v in spec['views']):
+            p.error('supply a reference and candidate mask per view')
         a.out.mkdir(parents=True,exist_ok=False)
         views=report['views']=[compare(root,v,a.out,i) for i,v in enumerate(spec['views'],1)]
-        (a.out/'index.html').write_text(page(views),encoding='utf8')
+        (a.out/'index.html').write_text(page(views,spec["views"],root,a.out.resolve()),encoding='utf8')
         with (a.out/'comparison.json').open('x',encoding='utf8') as f:
             json.dump(report,f,ensure_ascii=False,indent=2,allow_nan=False)
         for v in views:
