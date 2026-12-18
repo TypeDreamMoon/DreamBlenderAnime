@@ -8,6 +8,10 @@
 
 先执行 [prepare 和 stage](production.md)。prepare 在允许的项目根内查找标准，实际打开两份参考，测量控制器并保存实拍。stage 检查记录和文件，不执行项目脚本。基础工具可用 Blender 4.5，母版研究需兼容 Blender 5.2 的版本。
 
+## 按图检查模型
+
+[compare](compare.md) 量轮廓重合率、双向边界距离、局部和独立地标，输出 HTML 对照与 JSON。面部默认按正侧背分别检查，发型需标局部。已有 contour 仍可用于单条边的定向复查。
+
 ## 输入契约
 
 - `doctor` 检查后台 Blender 版本与 NumPy。选择程序的顺序为显式 `--blender`、BLENDER_BIN、PATH、系统常见目录。真正的保存、图形与导出可用性看 smoke.py。

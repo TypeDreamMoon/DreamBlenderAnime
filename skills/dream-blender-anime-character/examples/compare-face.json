@@ -1,0 +1,160 @@
+{
+  "part": "face",
+  "views": [
+    {
+      "name": "front",
+      "role": "fit",
+      "registered": true,
+      "reference": {
+        "image": "art/front.png",
+        "mask": "art/front_mask.png",
+        "points": {
+          "eye_l": [
+            388,
+            325
+          ],
+          "eye_r": [
+            252,
+            325
+          ],
+          "nose": [
+            320,
+            390
+          ],
+          "lip": [
+            320,
+            435
+          ],
+          "chin": [
+            320,
+            510
+          ]
+        }
+      },
+      "candidate": {
+        "image": "render/front.png",
+        "mask": "render/front_mask.png",
+        "points": {
+          "eye_l": [
+            391,
+            327
+          ],
+          "eye_r": [
+            254,
+            328
+          ],
+          "nose": [
+            321,
+            394
+          ],
+          "lip": [
+            320,
+            440
+          ],
+          "chin": [
+            319,
+            516
+          ]
+        }
+      }
+    },
+    {
+      "name": "side",
+      "role": "fit",
+      "registered": true,
+      "reference": {
+        "image": "art/side.png",
+        "mask": "art/side_mask.png",
+        "points": {
+          "eye": [
+            214,
+            325
+          ],
+          "nose": [
+            177,
+            390
+          ],
+          "lip": [
+            198,
+            435
+          ],
+          "chin": [
+            233,
+            510
+          ],
+          "ear": [
+            345,
+            330
+          ]
+        }
+      },
+      "candidate": {
+        "image": "render/side.png",
+        "mask": "render/side_mask.png",
+        "points": {
+          "eye": [
+            217,
+            327
+          ],
+          "nose": [
+            179,
+            393
+          ],
+          "lip": [
+            199,
+            439
+          ],
+          "chin": [
+            233,
+            515
+          ],
+          "ear": [
+            344,
+            336
+          ]
+        }
+      }
+    },
+    {
+      "name": "back",
+      "role": "fit",
+      "registered": true,
+      "reference": {
+        "image": "art/back.png",
+        "mask": "art/back_mask.png",
+        "points": {
+          "ear_l": [
+            185,
+            330
+          ],
+          "ear_r": [
+            455,
+            330
+          ],
+          "crown": [
+            320,
+            82
+          ]
+        }
+      },
+      "candidate": {
+        "image": "render/back.png",
+        "mask": "render/back_mask.png",
+        "points": {
+          "ear_l": [
+            188,
+            332
+          ],
+          "ear_r": [
+            457,
+            333
+          ],
+          "crown": [
+            321,
+            86
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -170,8 +170,16 @@ BEFORE_PRODUCTION = {
     "dream-blender-anime-rig": "11ece9a1f4b9cdb61810cdb763e9b2d9f53a7eba99e8e0fed53632aa2ee198d0"
 }
 
+BEFORE_COMPARE = {
+    "dream-blender-anime-character": "8f585451a6cf3408728f50071b7304b6ca3454499b256c1d46e8190249093848",
+    "dream-blender-anime-consistency": "c17a16c31d5e87e6926f3572efb01a86ec44eadef32d3dae270e85c396d79b8d",
+    "dream-blender-anime-hair": "34a032e1104d4a2efa70c981913473fb493d0177cda3b73b60239d126d2e4c7c",
+    "dream-blender-anime-head": "c6bf48d05464590d93da52a3a94aa0b347af6fe90575c1a5192d42d6f41695b3",
+    "dream-blender-anime-reference": "758f8b4896c80386c9ebf6598b21a75c24af9688835246582d4cd6631e9ffca9"
+}
+
 def known(folder):
-    past = tuple(v.get(folder.name) for v in (V1, PREVIOUS, PREVIOUS_PATCH, V202, FLOW_BASE, POSE_BASE, FLEX_BASE, WARDROBE_BASE, PORTABLE_BASE, BEFORE_RETOPO, PREVIOUS_REFERENCE, BEFORE_BASES, BEFORE_PRODUCTION))
+    past = tuple(v.get(folder.name) for v in (V1, PREVIOUS, PREVIOUS_PATCH, V202, FLOW_BASE, POSE_BASE, FLEX_BASE, WARDROBE_BASE, PORTABLE_BASE, BEFORE_RETOPO, PREVIOUS_REFERENCE, BEFORE_BASES, BEFORE_PRODUCTION, BEFORE_COMPARE))
     return past + tuple(BUNDLES.get(folder.name, ()))
 
 def fingerprint(p):
@@ -209,7 +217,8 @@ def install():
                  'character/references/production.md', 'character/references/bases.md', 'character/tools/retopo.py', 'character/references/retopo.md',
                  'character/tools/inputs.py', 'character/references/providers.md',
                  'character/references/style.md', 'character/references/replay.md',
-                 'hair/references/card-fitting.md'):
+                 'hair/references/card-fitting.md', 'hair/references/production.md',
+                 'character/references/compare.md', 'character/examples/compare-face.json'):
         if not (ROOT/'skills'/('dream-blender-anime-'+path)).is_file():
             raise SystemExit('missing portable resource '+path)
     loop = ROOT/'skills'/'dream-blender-anime-review-loop'

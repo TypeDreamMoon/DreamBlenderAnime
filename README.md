@@ -17,6 +17,17 @@ python dream.py stage --start Hero/start --through 1
 
 两条命令之间要阅读项目原文与实拍，并填写 stages.json 前两项。设计资料和游戏工程可以分别传 --project。详见[七个制作阶段](skills/dream-blender-anime-character/references/production.md)。prepare 会查找 Blender 5.2 或更新版本。没有兼容版本时保留规范候选，不能把缺失的母版实测记为完成。doctor 和 demo 只验证基础环境与起稿能力。
 
+## 面部和发型独立对照
+
+新头模默认先备齐中性无发正面、严格侧面和背面，斜侧独立复查。发型优先评估 [Tripo 参考与 HairMesh 拟合](skills/dream-blender-anime-hair/references/production.md)，先小样再全头。完整人形请按[阶段说明](skills/dream-blender-anime-character/references/production.md)执行 face-ref、hair-sample 和 hair，旧计划可用 python dream.py stage --supplement 查看新字段。
+
+[参考量测工具](skills/dream-blender-anime-character/references/compare.md)使用 Python 的 NumPy 与 Pillow，SciPy 可选。助手准备同机位原图、实拍、可见部件蒙版和地标，按视角给出轮廓重合率、边界误差、五官偏移和局部退步。在工具包根目录运行以下命令。
+
+~~~text
+python dream.py compare --profile Hero/face.json --model Hero/Face.blend --out Hero/qa/face01
+python dream.py compare --profile Hero/hair.json --model Hero/Hair.blend --out Hero/qa/hair01
+~~~
+
 ## 换角色或换机器
 
 主入口支持风格化人物。按[画风与结构](skills/dream-blender-anime-character/references/style.md)选检查方式。Q 版、低模、硬壳和非标准人形需要各自的比例与结构。内置 demo 和 outfit 只覆盖有限人形与服装模板，其他设计由助手在项目副本定制。新角色不能直接沿用旧角色的顶点号、骨长和驱动参数。
@@ -155,6 +166,7 @@ python dream.py motion --input take.blend --armature Rig --root root --clip Walk
 
 ```text
 python tests/inputs.py
+python tests/comparison.py
 python tests/production.py --blender "Blender 5.2 可执行文件的完整路径"
 python tests/smoke.py --blender "Blender可执行文件的完整路径" --out .tmp/verify
 python release.py --out dist/DreamBlenderAnime.zip

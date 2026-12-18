@@ -14,7 +14,13 @@
 - 对头和身体分别写“母版如何解决 → 新角色采用什么 → 舍弃什么 → 什么观察能否定这个选择”。例如保留独立上下眼睑与眼球关系，重定眼距、眼高和下颌。保留肩带、肘膝支撑和颈口配对的验证方法，按新角色骨点重算位置和权重。不能仅写“参考凛”，也不要缩放整个人套用身份、尺寸、顶点号或骨数。
 - 已有专属母版的项目优先实际观察该母版。用户限制素材来源或结构完全不适用时，在计划中列替代实测，不伪造工具记录。只有用户明确要求借鉴其他模型布线时，才使用四边面技能的参考布线子流程。
 
+## 面部开工前 · face-ref
+
+先完整读[三视图与量测](compare.md)。无发中性正面、严格侧面、背面三份参考与校准记录齐全后执行 --through face-ref。原设不足先解决资料缺口，只有草稿的阶段不能宣布正式定型。
+
 ## 2 · 先做能表演的脸
+
+正式面部验收必须先比较三视图。按[配置示例](../examples/compare-face.json)逐视角提供独立原图、当前工程实拍、蒙版和五官地标。填入面部对照配置、面部量测报告、五官误差与返修、面部复查结论。给用户展示最差局部与改前改后，再跑 --through 2。
 
 按[头脸](../../dream-blender-anime-head/SKILL.md)和[表情](../../dream-blender-anime-expression/SKILL.md)产出无发可编辑工程。核对下颌与后脑、眼眶及口周的真实面流、眉眼遮挡、独立眼睑与虹膜、需要张口时的内唇和口腔深度。用正面、斜侧、侧面和低机位看中性、半闭、闭眼、张口、轻笑、回零。检查闭眼时眼球穿出、侧面嘴线悬空与下巴双凸。把情绪意图做成同一组控制器上的时间变化，至少有一次带过渡的对照。
 
@@ -26,9 +32,12 @@
 
 先试小范围关节运动，逐侧观察浅屈、极值、滑移和回落。保留肘尖和髌骨，内侧不能提前吸附，远端不能随局部补偿鼓起。需要时隔离蒙皮、扭转、辅助骨、接触和修形逐层复测。首轮只做支撑测试需要的骨链，完整绑定留到第 5 阶段。
 
+## 发型小样与全头 · hair-sample、hair
+
+在衣装精修前按[发型独立验收](../../dream-blender-anime-hair/references/production.md)实际执行 Tripo 与 HairMesh 选型、小样试拟合、全头复看和[同机位量测](compare.md)。先执行 --through hair-sample，再执行 --through hair。旧记录用 python dream.py stage --supplement 打印新增字段，逐项合并，保留历史。固定原设无发需注明依据。单独头发任务按相同步骤检查，不强求重走整角前置阶段。
+
 ## 4 · 穿戴后重新检查身份
 
-- [头发](../../dream-blender-anime-hair/SKILL.md)先做遮挡最复杂的一小区，比较分缝、发根走向、主束、薄边、尖端、层次和留白。用单色、分束色、线框和正常材质区分问题。圆截面扫掠容易让薄片变成粗管，规则重复容易使发尾成排。侧面、背面和俯视不成立先改结构。只有确实有用时才按[工具选择](providers.md)考虑外部生成或原生插件。
 - [服装](../../dream-blender-anime-clothing/SKILL.md)沿已认可身体重建版型。先看肩线、袖山、腰节、下摆和鞋底，再加细褶与配件。去遮挡检查门襟是否附着、从下方看内层、让手腕穿过腰侧、抬臂或抱道具。锁动作对比骨架、素体和穿戴，避免为消穿模挤瘪袖管。最后恢复发型与配件，重新对照原设、认可版和新稿。
 
 ## 5 · 动作、绑定与游戏化分开取证
@@ -50,7 +59,13 @@
 ~~~text
 python dream.py prepare --project Docs --project Game --name Hero --out Hero/start
 python dream.py stage --start Hero/start --through 1
+python dream.py stage --start Hero/start --through face-ref
+python dream.py stage --start Hero/start --through 2
 python dream.py stage --start Hero/start --through 3
+python dream.py stage --start Hero/start --through hair-sample
+python dream.py stage --start Hero/start --through hair
+python dream.py stage --start Hero/start --through 4
+python dream.py stage --start Hero/start --through 5
 python dream.py stage --start Hero/start --through 6
 ~~~
 
