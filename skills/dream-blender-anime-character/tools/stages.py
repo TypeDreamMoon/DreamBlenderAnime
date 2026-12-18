@@ -27,10 +27,176 @@ FILES = (
 )
 
 
+def evidence(path, role, kind, excluded, pictures):
+    with path.open('rb') as stream:
+        sig = stream.read(12)
+    if not sig:
+        raise ValueError(f'{role} 为空')
+    fingerprint = digest(path)
+    if fingerprint in excluded:
+        raise ValueError(f'{role} 使用了母版或其预览，请提供当前角色实物')
+    if kind=='blend':
+        if path.suffix.lower()!='.blend' or not sig.startswith((b'BLENDER',b'\x28\xb5\x2f\xfd',b'\x1f\x8b')):
+            raise ValueError(f'{role} 需要已保存的 Blender 工程')
+    if kind=='image':
+        if not (sig.startswith((b'\x89PNG\r\n\x1a\n', b'\xff\xd8\xff')) or
+                (sig.startswith(b'RIFF') and sig[8:12]==b'WEBP')):
+            raise ValueError(f'{role} 需要 PNG、JPEG 或 WebP 实拍或对照板')
+        if fingerprint in pictures:
+            raise ValueError(f'{role} 重复使用同一图片')
+        pictures.add(fingerprint)
+    if kind=='rig':
+        check_rig(path)
+    return fingerprint
+
+
+FACE_VIEWS = {
+    'front': ('正面参考', {'eye_l','eye_r','nose','lip','chin'}),
+    'side': ('侧面参考', {'eye','nose','lip','chin','ear'}),
+    'back': ('背面参考', {'ear_l','ear_r','crown'}),
+}
+REF_FIELDS = ('来源与推断','中性姿态与同尺度校准',*(role for role,_ in FACE_VIEWS.values()))
+
+
+def face_reference(root, record, excluded, pictures, files):
+    refs = record.get('面部参考',{})
+    missing = [field for field in REF_FIELDS if not meaningful(refs.get(field))]
+    if missing:
+        raise ValueError('开工前先补同角色中性三视图 ' + '、'.join(missing))
+    for role,_ in FACE_VIEWS.values():
+        files[role] = evidence(relative_file(root,refs[role]),role,'image',excluded,pictures)
+
+
+def face_comparison(root, item, files):
+    fields = ('面部对照配置','面部量测报告','五官误差与返修','面部复查结论')
+    missing = [k for k in fields if not meaningful(item.get(k))]
+    if missing:
+        raise ValueError('缺少面部相似度证据 ' + '、'.join(missing))
+    if item['面部复查结论']!='可继续':
+        raise ValueError('面部仍待复查或返修')
+    config = relative_file(root,item['面部对照配置'])
+    report = relative_file(root,item['面部量测报告'])
+    check_comparison(config,report,files['面部工程'],'face',files)
+    files['面部量测报告'] = digest(report)
+
+
+HAIR_PHASES = ('hair-sample','hair')
+HAIR_ROUTE = ('Tripo+HairMesh','已有网格+HairMesh','本地发片','指定结构')
+HAIR = {
+    '发型小样': ('路线','Tripo与HairMesh取舍及授权','原设特征和保留量','最难局部与试拟合结果','小样结论','小样对照'),
+    '发型': ('发缝与覆盖','耳侧收束和发尾节奏','修改与复开实测','误差解释与返修','复查结论',
+            '发型工程','原设对照','单色多视图','逐束分色','发片线框','留出视角实拍','对照配置','量测报告'),
+}
+
+
+def hair_template():
+    return {label:dict.fromkeys(fields,'') for label,fields in HAIR.items()}
+
+
+def check_comparison(config, path, model_hash, part="hair", files=None):
+    report = read(path)
+    profile = read(config)
+    if report.get('schema')!='dream-compare/1' or report.get('part')!=part or profile.get('part')!=part:
+        raise ValueError('需要对应部件的 comparison.json 和配置')
+    if report.get('model_sha256')!=model_hash or report.get('profile_sha256')!=digest(config):
+        raise ValueError('候选工程或对照配置已变，请用 --model 重新量测')
+    views = report['views']
+    if not views or len(views)!=len(profile['views']):
+        raise ValueError('缺少对照视角')
+    if part=='face' and not set(FACE_VIEWS).issubset({v['name'] for v in views}):
+        raise ValueError('面部量测须含 front、side、back 三个视角')
+    local = False
+    originals = set()
+    renders = set()
+    for view,source in zip(views,profile['views']):
+        if view['name']!=source['name'] or view['role']!=source['role']:
+            raise ValueError('视角不一致')
+        for k in ('reference','candidate','before'):
+            if k=='before' and k not in source:
+                continue
+            result = view[k]
+            hashes = result if k=='reference' else result['source']
+            for name in ('mask','image'):
+                if name in source[k]:
+                    actual = relative_file(config.parent,source[k][name])
+                    if digest(actual)!=hashes[name]:
+                        raise ValueError(f'{k} {name} 输入已变化，重新量测')
+            if k!='reference':
+                overlay = relative_file(path.parent,result['overlay'])
+                if digest(overlay)!=result['overlay_sha256']:
+                    raise ValueError('叠图已变化')
+        if 'image' not in source['reference'] or 'image' not in source['candidate']:
+            raise ValueError('阶段复核需要参考原图和模型实拍，不能只交蒙版')
+        original = view['reference']['image']
+        render = view['candidate']['source']['image']
+        if original==render or render in renders or render in originals or original in renders:
+            raise ValueError('模型实拍与参考必须独立，不可重复视角')
+        originals.add(original)
+        renders.add(render)
+        if part=='face' and view['name'] in FACE_VIEWS:
+            role,keys = FACE_VIEWS[view['name']]
+            if files[role]!=original:
+                raise ValueError(f'{role} 与开工基准不一致')
+            if not keys.issubset(view['candidate']['landmarks']):
+                raise ValueError(f'{role} 缺少独立五官或头部地标 {sorted(keys)}')
+        if 'ignore' in source and digest(relative_file(config.parent,source['ignore']))!=view['ignore_sha256']:
+            raise ValueError('排除区已变化')
+        data = view['candidate']
+        if not (0 <= data['iou_pct'] <= 100 and 0 <= data['edges']['p95_px'] < math.inf):
+            raise ValueError('无有效轮廓数据')
+        local |= bool(data['landmarks']) or any(x['iou_pct'] is not None for x in data['regions'].values())
+        print(view['name'],view['role'],'IoU %',data['iou_pct'],'P95 px',round(data['edges']['p95_px'],2),
+              '地标均差 px',data.get('landmark_mean_px'),'退步项',view.get('change',{}).get('regressed_regions',[]),
+              view.get('change',{}).get('regressed_points',[]))
+    if not local:
+        raise ValueError('整头重叠不足以判断局部，补独立地标或有效区域')
+
+
+def check_hair(root, record, phase, excluded, pictures, files):
+    sample = record.get('发型小样',{})
+    route = sample.get('路线')
+    if route=='原设无发':
+        if not meaningful(sample.get('原设特征和保留量')):
+            raise ValueError('无发角色需说明原设依据')
+        print('原设无发，未验发型。')
+        return
+    if route not in HAIR_ROUTE:
+        raise ValueError('请先填写发型小样路线。旧计划用 stage --hair-template 补两节，保留既有记录')
+    for label,fields in HAIR.items():
+        item = record.get(label,{})
+        missing = [k for k in fields if not meaningful(item.get(k))]
+        if missing:
+            raise ValueError(f'{label} 待补 ' + '、'.join(missing))
+        if label=='发型' and item['复查结论']!='可继续':
+            raise ValueError('发型仍需返修或待证据，不能用整角代替发型验收')
+        roles = ('小样对照',) if label=='发型小样' else ('原设对照','单色多视图','逐束分色','发片线框','留出视角实拍')
+        for role in roles:
+            path = relative_file(root,item[role])
+            files[role] = evidence(path, role, 'image', excluded, pictures)
+        if sample['小样结论']!='可继续':
+            raise ValueError('局部小样先返修，再扩展全头')
+        if phase=='hair-sample':
+            return
+    scene = relative_file(root,item['发型工程'])
+    hash_value = evidence(scene,'发型工程','blend',excluded,pictures)
+    if hash_value in (files.get('面部工程'),files.get('身体工程')):
+        raise ValueError('需要单独保存带当前发型的候选工程')
+    files['发型工程'] = hash_value
+    config = relative_file(root,item['对照配置'])
+    report = relative_file(root,item['量测报告'])
+    check_comparison(config,report,hash_value)
+    files['量测报告'] = digest(report)
+
+
 def template(folder, name):
     data = {'角色': name}
     for index,label in enumerate(LABELS):
+        if index==2:
+            data['面部参考'] = dict.fromkeys(REF_FIELDS,'')
+        if index==4:
+            data.update(hair_template())
         data[label] = dict.fromkeys((*DECISIONS[index],*FILES[index]), '')
+    data['面部'].update(dict.fromkeys(('面部对照配置','面部量测报告','五官误差与返修','面部复查结论'),''))
     with (folder/'stages.json').open('x',encoding='utf-8') as f:
         json.dump(data,f,ensure_ascii=False,indent=2)
 
@@ -101,7 +267,8 @@ def check(folder, through):
     standards = [c['file'] for project in sources['projects'] for c in project['candidates']
                  if c['rank'] in (0,2) and 'rig' in c['lines'] and not c['historical']]
     excluded, pictures, files = set(),set(),{}
-    for stage,label in enumerate(LABELS[:through+1]):
+    end = 1 if through=="face-ref" else 3 if through in HAIR_PHASES else through
+    for stage,label in enumerate(LABELS[:end+1]):
         item = record[label]
         missing = [k for k in (*DECISIONS[stage],*FILES[stage]) if not meaningful(item.get(k))]
         if missing:
@@ -110,41 +277,43 @@ def check(folder, through):
             raise ValueError('已有骨架候选。请引用文件名和适用条款，或说明排除依据 ' + ', '.join(standards[:5]))
         if stage == 1:
             excluded = check_study(folder)
+            if through!=1:
+                face_reference(folder.parent,record,excluded,pictures,files)
         for role,kind in FILES[stage].items():
             path = relative_file(folder.parent,item[role])
-            with path.open('rb') as stream:
-                sig = stream.read(12)
-            if not sig:
-                raise ValueError(f'{role} 为空')
-            fingerprint = digest(path)
-            if fingerprint in excluded:
-                raise ValueError(f'{role} 使用了母版或其预览，请提供当前角色实物')
-            if kind=='blend':
-                if path.suffix.lower()!='.blend' or not sig.startswith((b'BLENDER',b'\x28\xb5\x2f\xfd',b'\x1f\x8b')):
-                    raise ValueError(f'{role} 需要已保存的 Blender 工程')
-                if stage==3 and fingerprint==files['面部工程']:
-                    raise ValueError('需要独立可编辑的面部与身体工程')
-            if kind=='image':
-                if not (sig.startswith((b'\x89PNG\r\n\x1a\n', b'\xff\xd8\xff')) or
-                        (sig.startswith(b'RIFF') and sig[8:12]==b'WEBP')):
-                    raise ValueError(f'{role} 需要 PNG、JPEG 或 WebP 实拍或对照板')
-                if fingerprint in pictures:
-                    raise ValueError(f'{role} 重复使用同一图片')
-                pictures.add(fingerprint)
-            if kind=='rig':
-                check_rig(path)
+            fingerprint = evidence(path,role,kind,excluded,pictures)
+            if stage==3 and fingerprint==files['面部工程']:
+                raise ValueError('需要独立可编辑的面部与身体工程')
             files[role] = fingerprint
+        if stage==2:
+            face_comparison(folder.parent,item,files)
+        if stage==3 and through!=3:
+            check_hair(folder.parent,record,through,excluded,pictures,files)
     return files
 
 
 def main(args):
     p = argparse.ArgumentParser(prog='dream.py stage', description=__doc__)
+    if args==['--supplement']:
+        print(json.dumps({'面部参考':dict.fromkeys(REF_FIELDS,''),
+                          '面部':dict.fromkeys(('面部对照配置','面部量测报告','五官误差与返修','面部复查结论'),''),
+                          **hair_template()}, ensure_ascii=False,indent=2))
+        return
+    if args==['--hair-template']:
+        print(json.dumps(hair_template(),ensure_ascii=False,indent=2))
+        return
     p.add_argument('--start',type=Path,required=True,help='prepare output directory')
-    p.add_argument('--through',type=int,choices=range(7),required=True)
+    p.add_argument('--through',choices=[*map(str,range(7)),'face-ref',*HAIR_PHASES],required=True)
+    p.epilog='Use stage --supplement for the extra face and hair fields in older plans.'
     a = p.parse_args(args)
     try:
-        files = check(a.start,a.through)
+        phase = int(a.through) if a.through.isdigit() else a.through
+        files = check(a.start,phase)
     except (OSError,ValueError,KeyError,TypeError,AttributeError) as exc:
         p.error(f'证据不足或格式错误。{exc}')
-    print('已核对记录至',a.through,LABELS[a.through],'。内容、审美、独立评审和实机状态须另核。')
+    if phase==1:
+        print('下一步先完成面部正、侧、背三视图和 --through face-ref。无发中性脸量测用 dream.py compare。')
+    if phase==3:
+        print('下一步先读 hair/SKILL.md 和 references/card-fitting.md。优先评估 Tripo + HairMesh，先过 --through hair-sample，再过 --through hair。')
+    print('已核对记录至',a.through,LABELS[phase] if type(phase)==int else phase,'。内容、审美、独立评审和实机状态须另核。')
     print(json.dumps(files,ensure_ascii=False,indent=2))

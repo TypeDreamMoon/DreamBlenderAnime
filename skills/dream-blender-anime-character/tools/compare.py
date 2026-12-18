@@ -207,6 +207,15 @@ def compare(root,view,dest,index):
             diff=q-complex(x,y)
             data['landmarks'][label]=dict(dx_px=float(diff.real),dy_px=float(diff.imag),
                                            distance_px=float(abs(diff)),reference_xy=[x,y])
+        if data['landmarks']:
+            distances = {k:v['distance_px'] for k,v in data['landmarks'].items()}
+            worst = max(distances,key=distances.get)
+            yy = np.nonzero(a)[0]
+            span = int(yy.max()-yy.min()+1)
+            data.update(landmark_mean_px=float(np.mean(list(distances.values()))),
+                        worst_landmark=worst, worst_landmark_px=distances[worst],
+                        ref_mask_height_px=span)
+            data['landmark_mean_pct_height']=100*data['landmark_mean_px']/span
         colors=np.asarray([[244,246,248],[223,73,60],[25,137,205],[40,60,76],[181,181,181]],dtype='uint8')
         pixels=a.astype('uint8')+2*b.astype('uint8')
         pixels[~valid]=4
@@ -235,6 +244,9 @@ def page(results):
                             f' · 缺 {p["missing_px"]} / 多 {p["extra_px"]} px</li>' for k,p in s['regions'].items())
             details+=''.join(f'<li>{html.escape(k)} · Δx {p["dx_px"]:+.2f} · Δy {p["dy_px"]:+.2f} px</li>'
                              for k,p in s['landmarks'].items())
+            if s['landmarks']:
+                details=(f"<li>标志点平均误差 {s['landmark_mean_px']:.2f} px · 占参考蒙版高度 "
+                         f"{s['landmark_mean_pct_height']:.2f}% · 最偏 {html.escape(s['worst_landmark'])}</li>")+details
             cards.append(f'<article><h3>{title} · IoU {s["iou_pct"]:.2f}%</h3>'
                 f'<a href="{s["overlay"]}"><img src="{s["overlay"]}" alt="轮廓差异"></a>'
                 f'<p>边界 P95 {edges["p95_px"]:.2f} px · 最大 {edges["max_px"]:.2f} px '
@@ -284,6 +296,6 @@ def main(args):
         for v in views:
             c=v['candidate']
             print(v['name'],v['role'],'IoU %',c['iou_pct'],'P95 px',round(c['edges']['p95_px'],3),
-                  'worst xy',c['edges']['worst_xy'], 'change',v.get('change',{}))
+                  'worst xy',c['edges']['worst_xy'], 'mean landmark px',c.get('landmark_mean_px'), 'change',v.get('change',{}))
     except (OSError,ValueError,TypeError,AttributeError,KeyError,OverflowError) as e:
         p.error(str(e))

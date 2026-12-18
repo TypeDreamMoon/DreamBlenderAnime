@@ -75,6 +75,22 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
     assert '回零' in stage(1,False)
     blink['reset_mm']=0.
     put(start/'study.json',study)
+    assert '背面参考' in stage('face-ref',False)
+    # Distinct images are only fixtures for the evidence path checks.
+    import struct, zlib
+    def chunk(k,data):
+        return struct.pack('>I',len(data))+k+data+struct.pack('>I',zlib.crc32(k+data))
+    for i,key in enumerate(('正面参考','侧面参考','背面参考')):
+        file = start.parent/(str(i)+'.png')
+        file.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',1,1,8,0,0,0,0))+
+                         chunk(b'IDAT',zlib.compress(bytes([0,i])))+chunk(b'IEND',b''))
+        plan['面部参考'][key] = file.name
+    plan['面部参考'].update({'来源与推断':'测试夹具','中性姿态与同尺度校准':'测试坐标系'})
+    stage('face-ref',True)
+    original=plan['面部参考']['背面参考']
+    plan['面部参考']['背面参考']=plan['面部参考']['侧面参考']
+    assert '重复' in stage('face-ref',False)
+    plan['面部参考']['背面参考']=original
     plan['面部'].update({'眼口结构与转面':'开口与侧面观察','表情过渡与复位':'眨眼检查',
                         '面部工程':'copy.blend','无发斜侧':'a.png','眼口线框':'a.png','表情对照':'b.png'})
     copy = start.parent/'copy.blend'

@@ -68,4 +68,72 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
     view['candidate']['mask']='dark.png'
     view['ignore']='ref.png'
     run(root,'ignored',spec,False)
+    sys.path.insert(0,str(cli.parent))
+    from stages import FACE_VIEWS,check_comparison,check_hair,hair_template
+    from inputs import digest
+
+    def reject(job):
+        try:
+            job()
+        except ValueError:
+            return
+        raise AssertionError('incomplete evidence accepted')
+
+    model_hash=digest(root/'test.blend')
+    face={'part':'face','views':[]}
+    files={}
+    for i,(key,(role,marks)) in enumerate(FACE_VIEWS.items()):
+        points={k:[23+2*j,26] for j,k in enumerate(sorted(marks))}
+        profiles={'name':key,'role':'fit','registered':True}
+        for j,name in enumerate(['reference','candidate']):
+            ref=key+name+'.png'
+            pixels=a.copy()
+            pixels[2,2+2*i+j]=255
+            Image.fromarray(pixels).save(root/ref)
+            profiles[name]=dict(mask='ref.png' if j==0 else 'right.png',image=ref,points=points.copy())
+            if not j:
+                files[role]=digest(root/ref)
+        face['views'].append(profiles)
+    def verify(label):
+        check_comparison(root/'profile.json', root/label/'comparison.json', model_hash, 'face',files)
+    # The masks are deliberately offset even though the test landmark positions agree.
+    x=run(root,'three',face)['candidate']
+    assert x['landmark_mean_px']==0 and x['iou_pct']==60
+    verify('three')
+    run(root,'single',dict(part='face',views=face['views'][:1]))
+    reject(lambda:verify('single'))
+    for side in ('reference','candidate'):
+        del face['views'][0][side]['points']['chin']
+    run(root,'missing-chin',face)
+    reject(lambda:verify('missing-chin'))
+    plan=hair_template()
+    def check(phase):
+        check_hair(root,plan,phase,set(),set(),{})
+    reject(lambda:check(4))
+    sample=plan['发型小样']
+    sample.update(dict.fromkeys(sample,'合成数据'))
+    sample.update({'路线':'本地发片','小样对照':'ref.png','小样结论':'返修'})
+    reject(lambda:check('hair-sample'))
+    sample['小样结论']='可继续'
+    check('hair-sample')
+    reject(lambda:check(4))
+    hair=plan['发型']
+    hair.update(dict.fromkeys(hair,'测试记录'))
+    hair.update({'发型工程':'test.blend','复查结论':'可继续','对照配置':'profile.json','量测报告':'hair/comparison.json'})
+    for role,src in zip(('原设对照','单色多视图','逐束分色','发片线框','留出视角实拍'),
+                        ('frontreference','frontcandidate','sidereference','sidecandidate','backreference')):
+        hair[role]=src+'.png'
+    run(root,'hair',dict(part='hair',views=face['views'][:1]))
+    check('hair')
+    check(4)
+    hair['复查结论']='返修'
+    reject(lambda:check(4))
+    hair['复查结论']='可继续'
+    (root/'test.blend').write_bytes(b'BLENDER changed')
+    reject(lambda:check('hair'))
+    (root/'test.blend').write_bytes(b'BLENDER fixture')
+    Image.fromarray(a).save(root/'right.png')
+    reject(lambda:check(4))
+    plan['发型小样']={'路线':'原设无发','原设特征和保留量':'原图为无发机器人'}
+    check(4)
 print('Comparison tests passed')
