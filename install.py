@@ -159,7 +159,9 @@ def install():
                  'clothing/references/motion.md', 'ue/references/wardrobe.md'):
         if not (ROOT/'skills'/('dream-blender-anime-'+path)).is_file():
             raise SystemExit('missing wardrobe resource '+path)
-    for path in ('character/tools/retopo.py', 'character/references/retopo.md',
+    for path in ('body/assets/atlas.html', 'body/references/atlas.md', 'body/scripts/atlas.py',
+                 'body/scripts/atlas_cage.py', 'body/scripts/atlas_fit.json', 'body/scripts/atlas_review.py',
+                 'character/tools/atlas_cli.py', 'character/tools/retopo.py', 'character/references/retopo.md',
                  'character/tools/inputs.py', 'character/references/providers.md',
                  'character/references/style.md', 'character/references/replay.md',
                  'hair/references/card-fitting.md'):
