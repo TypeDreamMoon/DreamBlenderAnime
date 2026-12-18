@@ -7,7 +7,7 @@ NAMES='brief planning art-direction consistency character reference review revie
 TOOLS='retopo inputs workflow audit_body audit_hair audit_flow pose_targets build_panels check_front check_head check_seams dream forms inspect_rig motion motion_worker skin mannequin match_views outfits render_views studio wardrobe wardrobe_check wardrobe_motion'.split()
 REFS={'lod':'strips review','body':'form checks','character':'tools motion providers style replay retopo bases','clothing':'checks fit refit motion','ue':'wardrobe','hair':'checks hairmesh shape card-fitting','head':'details shape tools','review-loop':'rubric handoff landmarks'}
 def bundle():
-    allowed=['README.md','install.py','dream.py','release.py','tests/smoke.py','tests/inputs.py','tests/lod.py','tests/review_loop.py','tests/wardrobe_fixture.py','tests/fixture.py','tests/motion_fixture.py','tests/motion_smoke.py','tests/deformation_fixture.py','tests/deformation_smoke.py','.gitignore','.gitattributes']
+    allowed=['README.md','install.py','dream.py','release.py','tests/bases.py','tests/smoke.py','tests/inputs.py','tests/lod.py','tests/review_loop.py','tests/wardrobe_fixture.py','tests/fixture.py','tests/motion_fixture.py','tests/motion_smoke.py','tests/deformation_fixture.py','tests/deformation_smoke.py','.gitignore','.gitattributes']
     for name in NAMES:
         folder='skills/dream-blender-anime-'+name+'/'
         allowed.extend([folder+'SKILL.md',folder+'agents/openai.yaml'])

@@ -16,7 +16,7 @@ Tripo Studio MCP、HairMesh、VEd 和引擎按交付选用，包内含[操作与
 
 ## 使用方式
 
-把角色原图和希望保留的工程一起提供。助手先检查姿态、遮挡和参考冲突，按需集中问一次。可直接回复「按推荐来，标准精度，必要时补图，先做静态」。每名角色一份 CHARACTER.md，续作时带上这份记录。具体版型在项目里编写或复用，分享包不含任何角色私有资产。要复现定制服装需另带角色工程和版型源码。
+把角色原图和希望保留的工程一起提供。助手先检查姿态、遮挡和参考冲突，按需集中问一次。可直接回复「按推荐来，标准精度，必要时补图，先做静态」。每名角色一份 CHARACTER.md，续作时带上这份记录。具体版型在项目里编写或复用，除随包提供的两份素体外，其他项目资产需要另行提供。要复现定制服装需另带角色工程和版型源码。
 
 已装过旧版时，先运行 `python install.py --upgrade --check`，再运行 `python install.py --upgrade`。安装器只替换指纹匹配的原版，在技能目录旁备份。发现自行修改的版本会停止，保留自定义内容后手动合并。
 
@@ -43,9 +43,11 @@ python dream.py demo --out output/first --overlaps
 
 > $dream-blender-anime-character 先只看参考。帮我按原图整理正侧背和缺少的斜视图，标明推断部位，先别改模型。
 
-## 身体和面部分开使用
+## 随包提供的分体素体
 
-优先按[分体母版](skills/dream-blender-anime-character/references/bases.md)选择同一角色的身体或面部工程。两者单独保存与验收，配对时核对世界尺度、颈口、造型和动作。指定角色的私有模型由本地参考库提供，不进入通用工具包。
+凛的[身体素体](skills/dream-blender-anime-body/assets/Rin_Body.blend)和[面部素体](skills/dream-blender-anime-head/assets/Rin_Face.blend)分别位于 body、head 技能的 assets 目录。复制到工作目录后直接打开，无需额外资源包。两份文件用 Blender 5.2.1 保存和验证。基础工具的 4.5 测试不涵盖打开新版素体。
+
+两份文件保留骨架、蒙皮、UV、修形与表情控制，已移除所有图片贴图和动作片段。依赖透明贴图的眉睫等面片默认隐藏。查看[控制器、面片和颈口说明](skills/dream-blender-anime-character/references/bases.md)。修改请用副本，打包器和安装器会核对内置原件的 SHA-256。
 
 ## 角色减面与 LOD
 
@@ -144,4 +146,4 @@ python tests/smoke.py --blender "Blender可执行文件的完整路径" --out .t
 python release.py --out dist/DreamBlenderAnime.zip
 ```
 
-自测会在指定的新目录内隔离安装，检查出图、拒绝覆盖、几何和 UV 样例、中性帧配对、目标速度下的滑步估算、关节截面、表情时差与网格误差、试衣与 GLB / FBX 回导。打包器按文件清单输出，不包含测试结果、模型、第三方插件或本地项目。对外分享前确认素材授权。
+自测会在指定的新目录内隔离安装，检查出图、拒绝覆盖、几何和 UV 样例、中性帧配对、目标速度下的滑步估算、关节截面、表情时差与网格误差、试衣与 GLB / FBX 回导。用 Blender 5.2.1 单独运行 `blender -b --factory-startup --disable-autoexec --python-exit-code 9 -P tests/bases.py` 检查随包素体和实际变形。打包器按文件清单输出，模型只收录两份已校验的素体，不包含测试结果、第三方插件或其他本地项目。对外分享前确认素材授权。

@@ -27,7 +27,7 @@ description: 使用 Blender 从设定图制作或接续风格化角色，覆盖�
 
 设计或复查四边面、关节环、极点或接口时优先按[四边面与回路验收](references/retopo.md)使用可选的 quad-retopology。原画和素体用作比例依据时，不自动借用其布线。
 
-需要素体时优先找[独立身体与面部母版](references/bases.md)，按任务分别装载，不把练习人台当作角色造型目标。
+套件随附凛的[独立身体与面部母版](references/bases.md)，可直接复制到项目里作为参考。使用用户指定的角色时先核对其原设和比例，不默认替换已有网格。
 
 制作游戏减面候选或核对面数时，按[角色减面与 LOD](../dream-blender-anime-lod/SKILL.md)区分蒙皮发片、衣装和通用网格。
 
