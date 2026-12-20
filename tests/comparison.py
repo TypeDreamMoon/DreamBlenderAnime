@@ -60,6 +60,32 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
     result=run(root,'aligned',spec)['candidate']
     assert result['iou_pct']==100 and result['edges']['max_px']==0
     assert math.isclose(result['alignment']['offset_xy'][0],-5,abs_tol=1e-6)
+    # Same mask and pupil, but the lid is pinched. Registration shifts the model by -5.
+    arc=[[21,25],[25,25],[29,25],[33,25],[37,25]]
+    right=[[x+5,y] for x,y in arc]
+    view['reference']['curves']={'lid':arc}
+    view['candidate']['curves']={'lid':right}
+    view['before']=dict(view['candidate'])
+    view['candidate']['curves']={'lid':right[:2]+[[34,29]]+right[3:]}
+    view['reference']['image']='ref.png'
+    view['candidate']['image']='right.png'
+    measured=run(root,'arc',spec)
+    curve=measured['candidate']['curves']['lid']
+    assert measured['candidate']['iou_pct']==100 and measured['candidate']['landmark_mean_px']<1e-6
+    assert measured['before']['curves']['lid']['max_px']<1e-6
+    assert measured['change']['regressed_curves']==['lid']
+    assert np.allclose(curve['move_to_ref_px'],[0,-4]) and curve['turn_error_deg']>80
+    assert np.allclose(curve['bend_xy'],[29,29])
+    assert '<polyline' in (root/'arc'/'index.html').read_text(encoding='utf8')
+    for n,bad in enumerate([right[::-1],right[:3],right[:4]+[[100,24]],right[:4]+[right[3]]]):
+        view['candidate']['curves']={'lid':bad}
+        run(root,'invalid-arc'+str(n),spec,False)
+    view['candidate']['curves']={}
+    run(root,'missing-arc',spec,False)
+    view.pop('before')
+    for k in ('reference','candidate'):
+        view[k].pop('curves')
+        view[k].pop('image')
     view['candidate']['anchors']['c'][1]+=8
     run(root,'bad-fit',spec,False)
     view['candidate']['anchors']['c'][1]-=8

@@ -154,6 +154,54 @@ def contours(a,b,valid):
                 worst_on='reference' if i<len(first) else 'candidate')
 
 
+def sample_curve(points, size, valid, factor=1, offset=0):
+    """Compare open arcs at equal fractions of length, independent of drawing density."""
+    p = np.asarray(points,dtype=float)
+    if (p.ndim!=2 or p.shape[1]!=2 or not 5<=len(p)<=4096
+            or not ((p>=0)&(p<size)).all()):
+        raise ValueError("curve needs 5..4096 ordered x,y points inside its source image")
+    q = (p[:,0]+1j*p[:,1])*factor+offset
+    ds = np.abs(np.diff(q))
+    if ds.min()<1e-6 or abs(q[-1]-q[0])<1e-6 or ds.sum()>8*sum(valid.shape):
+        raise ValueError("use a single open curve without repeated neighbours")
+    s = np.r_[0.,ds.cumsum()]
+    def sample(t):
+        return np.column_stack([np.interp(t,s,x) for x in (q.real,q.imag)])
+    # Reject an arc crossing an occlusion even when none of its clicks land on it.
+    dense = sample(np.unique(np.r_[s,np.linspace(0,s[-1],math.ceil(2*s[-1])+1)]))
+    if not ((dense>=0)&(dense<valid.shape[::-1])).all() or not valid[tuple(dense.astype(int).T[::-1])].all():
+        raise ValueError("curve leaves measured area, split at occlusions")
+    return sample(np.linspace(0,s[-1],25))
+
+
+def compare_arcs(view, key, valid, size, factor, offset):
+    def turns(x):
+        # Support on either side is 1/8 of the arc. Preserve the sign of bends.
+        d = x[3:]-x[:-3]
+        if np.min(np.linalg.norm(d,axis=1))<1e-6:
+            raise ValueError("folded arc, check curve direction")
+        a,b = d[:-3],d[3:]
+        return np.degrees(np.arctan2(a[:,0]*b[:,1]-a[:,1]*b[:,0],(a*b).sum(axis=1)))
+    ref = view['reference'].get('curves',{})
+    actual = view[key].get('curves',{})
+    if not isinstance(ref,dict) or not isinstance(actual,dict) or ref.keys()!=actual.keys():
+        raise ValueError("supply matching named curves in reference, candidate and before")
+    result = {}
+    for label,path in ref.items():
+        r = sample_curve(path,valid.shape[::-1],valid)
+        c = sample_curve(actual[label],size,valid,factor,offset)
+        if np.linalg.norm(r[[0,-1]]-c[[0,-1]]) > np.linalg.norm(r[[0,-1]]-c[[-1,0]])+1e-6:
+            raise ValueError(f"{label}: trace both curves in the same direction")
+        dist = np.linalg.norm(r-c,axis=1)
+        diff = np.abs((turns(c)-turns(r)+180)%360-180)
+        i,j = int(dist.argmax()),int(diff.argmax())
+        result[label] = dict(p95_px=float(np.percentile(dist,95)),max_px=float(dist[i]),
+            worst_xy=c[i].tolist(),move_to_ref_px=(r[i]-c[i]).tolist(),
+            turn_error_deg=float(diff[j]),bend_xy=c[j+3].tolist(),
+            reference_xy=r.tolist(),candidate_xy=c.tolist())
+    return result
+
+
 def delta(old,new):
     def gain(a,b):
         return None if a is None or b is None else round(b-a,4)
@@ -161,6 +209,9 @@ def delta(old,new):
     return dict(iou_gain_pp=gain(old['iou_pct'],new['iou_pct']),
                 p95_change_px=gain(old['edges']['p95_px'],new['edges']['p95_px']),
                 region_gain_pp=regions,
+                regressed_curves=[k for k,v in new['curves'].items()
+                                  if any(v[m]>old['curves'][k][m]+1e-6
+                                         for m in ('max_px','p95_px','turn_error_deg'))],
                 regressed_regions=[k for k,v in regions.items() if v is not None and v<0],
                 regressed_points=[k for k,v in new['landmarks'].items()
                                   if v['distance_px']>old['landmarks'][k]['distance_px']+1e-6])
@@ -214,6 +265,7 @@ def compare(root,view,dest,index,part):
         if not (b&valid).any():
             raise ValueError("candidate foreground entirely excluded")
         data = overlap(a,b,valid)
+        data['curves'] = compare_arcs(view,key,valid,obj[0].shape[::-1],factor,offset)
         if part in ('body','look') and name=='front':
             ref_angles=arm_angles(ref[2])
             aligned={k: np.array([z.real,z.imag]) for k,xy in obj[2].items()
@@ -290,6 +342,13 @@ def lightbox(root, dest, spec, key, view):
         return '<p>原图与报告请保存在同一卷，才能叠放查看。</p>'
     marks=[]
     radius=max(1,min(w,h)*.004)
+    for name,curve in s['curves'].items():
+        for field,color in [('reference_xy','#d02f2b'),('candidate_xy','#0075c4')]:
+            xy=' '.join(f'{x+.5:.2f},{y+.5:.2f}' for x,y in curve[field])
+            marks.append(f'<polyline points="{xy}" fill="none" stroke="{color}" stroke-width="{radius*.55}">'
+                         f'<title>{html.escape(name)}</title></polyline>')
+        x,y=curve['bend_xy']
+        marks.append(f'<circle cx="{x+.5}" cy="{y+.5}" r="{radius}" fill="#e3951b"/>')
     for name,point in s['landmarks'].items():
         x,y=[n+.5 for n in point['reference_xy']]
         u,v=x+point['dx_px'],y+point['dy_px']
@@ -317,6 +376,12 @@ def page(results, profiles, root, dest):
             if s['landmarks']:
                 details=(f"<li>标志点平均误差 {s['landmark_mean_px']:.2f} px · 占参考蒙版高度 "
                          f"{s['landmark_mean_pct_height']:.2f}% · 最偏 {html.escape(s['worst_landmark'])}</li>")+details
+            for name,curve in s['curves'].items():
+                dx,dy=curve['move_to_ref_px']
+                x,y=curve['worst_xy']
+                details+=(f'<li>{html.escape(name)} · 曲线 P95 {curve["p95_px"]:.2f} px · '
+                          f'最大 {curve["max_px"]:.2f} px @ ({x:.1f}, {y:.1f}) · '
+                          f'移向参考 ({dx:+.1f}, {dy:+.1f}) px · 最大转角差 {curve["turn_error_deg"]:.1f}°</li>')
             if 'apose_deg' in s:
                 angles = s['apose_deg']['delta']
                 details=f'<li>肩腕连线相对水平下倾角差 · 左 {angles["l"]:+.2f}° · 右 {angles["r"]:+.2f}°</li>'+details
@@ -327,7 +392,7 @@ def page(results, profiles, root, dest):
                 f'@ {edges["worst_xy"]}</p><ul>{details}</ul></article>')
         if 'change' in v:
             change = v['change']
-            loss = ', '.join(change['regressed_regions']+change['regressed_points'])
+            loss = ', '.join(change['regressed_regions']+change['regressed_points']+change['regressed_curves'])
             note = f" · IoU {change['iou_gain_pp']:+.3f} 个百分点 · 退步项 {html.escape(loss or '无')}"
         else:
             note = ''
@@ -337,7 +402,7 @@ def page(results, profiles, root, dest):
 section{display:flex;gap:24px;flex-wrap:wrap}article{flex:1 1 340px}svg{width:100%;max-height:55vh}label{display:block;text-align:center}input{width:60%}img{width:100%;max-height:68vh;object-fit:contain}
 b{color:#ca362d}strong{color:#147dc2}h2{border-top:1px solid #ccd6df;padding-top:1rem}</style>
 <h1>参考轮廓对照</h1><p>深色为重叠，<b>红色为缺少</b>，<strong>蓝色为多出</strong>，灰色为排除区。
-叠图中红圈为参考地标，蓝点为实拍地标。以参考图像素计，向右、向下为正。IoU 表示可见区域交并比，不评价美术质量。点击图查看原尺寸。</p>""" + ''.join(rows) + '</html>'
+叠图中红色为参考，蓝色为实拍，橙点为各段转角差最大处。移向参考的向量只适用于当前投影。以参考图像素计，向右、向下为正。IoU 表示可见区域交并比，不评价美术质量。点击图查看原尺寸。</p>""" + ''.join(rows) + '</html>'
 
 
 def main(args):
@@ -371,6 +436,9 @@ def main(args):
             json.dump(report,f,ensure_ascii=False,indent=2,allow_nan=False)
         for v in views:
             c=v['candidate']
+            for name,arc in c['curves'].items():
+                print(v['name'],name,'max px',round(arc['max_px'],2),'move to ref px',
+                      [round(x,2) for x in arc['move_to_ref_px']],'turn error deg',round(arc['turn_error_deg'],2))
             print(v['name'],v['role'],'IoU %',c['iou_pct'],'P95 px',round(c['edges']['p95_px'],3),
                   'worst xy',c['edges']['worst_xy'], 'mean landmark px',c.get('landmark_mean_px'), 'change',v.get('change',{}))
     except (OSError,ValueError,TypeError,AttributeError,KeyError,OverflowError) as e:
