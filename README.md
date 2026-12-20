@@ -37,7 +37,7 @@ python dream.py stage --start Hero/start --through 1
 
 H3 修复后用 [hair-preserve](skills/dream-blender-anime-hair/references/preserve.md) 比较实际的高模、简化版与修复版。打开本地交互热图检查六个机位和同一高度的外层截面。局部塌陷、凸起或发束丢失先返修，更新报告后再核对 H4 上传授权。
 
-H5 分区完成后，按 [hair-fit 直接逆向拟合](skills/dream-blender-anime-hair/references/fit.md) 使用发流网和 H1 高模，保留真实分叉与截面。支持选区、根梢提示、冻结已认可小样及本机 HairMesh 原生输出。用同机位对照网格和实际曲面，出现横缝、漏头皮或翻折时先返修。
+H5 分区完成后，按 [hair-fit 直接逆向拟合](skills/dream-blender-anime-hair/references/fit.md) 使用发流网和 H1 高模，保留真实分叉与截面。支持选区、根梢提示、冻结已认可小样及本机 HairMesh 原生输出。用同机位对照网格和实际曲面，出现横缝、漏头皮或翻折时先返修。 默认以连续开放薄片拟合，支持 --head 头模约束和原生翻折回修。hair-preserve 可加 --scalp 同机位检查额外露肤，另报横向深度跳变像素。
 
 [参考量测工具](skills/dream-blender-anime-character/references/compare.md)使用 Python 的 NumPy 与 Pillow，SciPy 可选。助手准备同机位原图、实拍、可见部件蒙版和地标，按视角给出轮廓重合率、边界误差、五官偏移和局部退步。在工具包根目录运行以下命令。
 
