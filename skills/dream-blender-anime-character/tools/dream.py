@@ -55,6 +55,9 @@ def measure(mode):
 def main():
     p=argparse.ArgumentParser(description='Dream • Blender anime character workshop')
     sys.path.insert(0,str(HERE))
+    if sys.argv[1:2] == ['face-adjust']:
+        from face_adjust import main as face_adjust
+        return face_adjust(sys.argv[2:],binary)
     if sys.argv[1:2] == ['face-base']:
         from face_base import main as face_base
         return face_base(sys.argv[2:])
@@ -78,7 +81,7 @@ def main():
         return launch(binary)
     if len(sys.argv)>1 and sys.argv[1] in MEASUREMENTS:
         return measure(sys.argv[1])
-    p.add_argument('action',choices=('inputs','retopo','prepare','stage','face-base','compare','doctor','demo','outfit','audit','export',*ACTIONS,*MEASUREMENTS))
+    p.add_argument('action',choices=('inputs','retopo','prepare','stage','face-base','face-adjust','compare','doctor','demo','outfit','audit','export',*ACTIONS,*MEASUREMENTS))
     p.add_argument('--blender',help='path to stock blender executable')
     p.add_argument('--out',type=Path,help='new or empty output folder')
     p.add_argument('--input',type=Path,help='Y-up OBJ or saved .blend')

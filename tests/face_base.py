@@ -56,6 +56,38 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
     assert sha(candidate)==first['model_sha256']
     again = run(root/'reopen','--input',candidate)
     assert again['sliders']==first['sliders'] and again['relative_delta']==first['relative_delta']
+    # Test vertices are arbitrary on this pinned fixture, not a character preset.
+    plan = root/'local.json'
+    move = dict(vertices=[80],world_delta=[.1,.0002,.1],rings=2)
+    region = dict(protect=[81],lock_axes='XZ',moves=[move])
+    job = dict(model_sha256=sha(candidate),key='Cheek.Test',max_move=.0004,objects={'Rin.Head':region})
+    def adjust(label, ok):
+        plan.write_text(json.dumps(job),encoding='utf8')
+        r = subprocess.run([sys.executable,'-B','-X','utf8',str(tools/'dream.py'),'face-adjust',
+                            '--input',str(candidate),'--plan',str(plan),'--out',str(root/label),
+                            '--blender',str(args.blender.resolve())],capture_output=True,encoding='utf8',errors='replace')
+        if (r.returncode==0)!=ok:
+            raise AssertionError((r.stdout[-800:],r.stderr[:1200]))
+    adjust('shared',False)
+    region['shared_with']=['.Rin.Head.Input']
+    adjust('cheek',True)
+    change = json.loads((root/'cheek/adjustment.json').read_text(encoding='utf8'))
+    assert 1<change['objects']['Rin.Head']['moved']<100
+    assert abs(change['objects']['Rin.Head']['max_world_move']-.0002)<1e-6
+    assert sha(candidate)==first['model_sha256']==change['source_sha256']
+    result=run(root/'checked','--input',root/'cheek/Face.blend')
+    assert result['model_sha256']==change['model_sha256'] and result['sliders']==first['sliders']
+    adjust('cheek',False)
+    region['protect']=[80]
+    adjust('protected',False)
+    region.update(protect=[],lock_axes='',moves=[dict(vertices=[80],normal=-.0002)])
+    adjust('normal',True)
+    region['moves']=[dict(vertices=[80],normal=.0003)]*2
+    adjust('excess',False)
+    region['moves']=[move]
+    region['lock_axes']='XZ'
+    job['model_sha256']='stale'
+    adjust('stale',False)
     # Exercise the production gate with a real candidate and a synthetic board.
     board = root/'board.png'
     board.write_bytes(b'\x89PNG\r\n\x1a\nfixture')
