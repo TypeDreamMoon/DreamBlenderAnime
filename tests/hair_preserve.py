@@ -86,6 +86,20 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
     models.pop('before')
     models.pop('H3')
     assert set(run('pair',0)['comparisons'])=={'H1-H2'}
+    low=models.pop('H2')
+    import numpy as np
+    lines=(root/'fixed.obj').read_text(encoding='utf8').splitlines()
+    xyz=np.array([line.split()[1:] for line in lines if line.startswith('v ')],float)[:,[0,2,1]]*[1,-1,1]
+    q=np.array([line.split()[1:] for line in lines if line.startswith('f ')],int)-1
+    np.savez(root/'sample.npz',xyz=xyz,tri=np.vstack([q[:,[0,1,2]],q[:,[0,2,3]]]))
+    models['H6']=dict(path='sample.npz',mm_per_unit=1)
+    models['before']=dict(path='H3.obj',mm_per_unit=1)
+    models['H5']=low
+    fitted=run('trial',0)
+    assert set(fitted['comparisons'])=={'H1-H5','H1-H6','H5-H6','H1-before','before-H6'}
+    models['H2']=low
+    run('wrong-stages',2)
+    models.pop('H5');models.pop('H6');models.pop('before')
     p['regions']=[]
     run('empty',2)
     p['regions']=[dict(name='test',view='left',box=[0,0,1,1])]

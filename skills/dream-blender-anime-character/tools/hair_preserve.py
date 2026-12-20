@@ -20,7 +20,11 @@ def read(file):
 def config(profile):
     p=read(profile)
     names=set(p['models'])
-    if names not in ({'H1','H2'},{'H1','H2','H3'},{'H1','H2','H3','before'}):
+    fit_names={'H5','H6','H7','H8','H9'}
+    if names&fit_names:
+        if 'H1' not in names or names-{'H1','before'}-fit_names:
+            raise ValueError('compare H1 with H5 through H9, optionally before')
+    elif names not in ({'H1','H2'},{'H1','H2','H3'},{'H1','H2','H3','before'}):
         raise ValueError('specify H1 and H2, optionally H3 and its previous version before')
     limits=p['limits']
     if (set(limits)!=LIMITS or any(type(x) not in (int,float) or not 0<x<math.inf
@@ -51,6 +55,13 @@ def config(profile):
 
 
 def pairs(p):
+    names=p['models']
+    stages=[k for k in ('H5','H6','H7','H8','H9') if k in names]
+    if stages:
+        result=[('H1',k) for k in stages]+list(zip(stages,stages[1:]))
+        if 'before' in names:
+            result.extend([('H1','before'),('before',stages[-1])])
+        return result
     return [(a,b) for a,b in PAIRS if {a,b}<=p['models'].keys()]
 
 
@@ -145,7 +156,7 @@ def analyze(profile,job,meta,arrays,out):
 def failures(profile,report):
     """Recompute limits from stored measurements; a previous defect may be repaired."""
     limits=profile['limits']
-    target='H3' if 'H3' in profile['models'] else 'H2'
+    target=max(k for k in profile['models'] if k!='before')
     bad=[]
     for a,b in pairs(profile):
         key=a+'-'+b

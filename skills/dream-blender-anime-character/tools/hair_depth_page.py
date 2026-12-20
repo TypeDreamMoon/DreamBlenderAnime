@@ -20,7 +20,7 @@ def page(report,arrays,out):
         packed=np.where(np.isfinite(data),np.rint(data/report['span_mm']*32766)+32768,0)
         return b64encode(packed.astype('<u2').tobytes()).decode('ascii')
     encoded={k+'_'+v:encode(arrays[k+'_'+v]) for k in report['models'] for v in views}
-    target='H1-H3' if 'H1-H3' in pairs else 'H1-H2'
+    target=max(k for k in pairs if k.startswith('H1-H'))
     first=next(iter(pairs[target]['regions'].values()))
     rows=[]
     for pair,data in pairs.items():
@@ -49,7 +49,7 @@ h1{{font-size:26px;margin:0}}h2{{font-size:18px}}small{{color:#53607b}}select,bu
 <input id="row" aria-label="截面行号" type="range" min="0" max="{n-1}" value="{(first['box_px'][1]+first['box_px'][3])//2}">
 <div id="value"></div><p id="stat"></p><small>移动指针查看像素，拖动滑杆切换截面。黑框为指定区域。曲线越高越靠近相机，遮挡换层也会改变读数。</small></section></div>
 <h2>保护区 · 各阶段对照</h2><div class="scroll"><table><thead><tr><th>模型</th><th>区域</th><th>P95 mm</th><th>内退</th><th>外凸</th><th>剪影差</th><th>最大跳变增量 mm</th><th>内退 / 外凸 cm³</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
-<p>H1 为高模，H2 为简化版，H3 为当前修复版，before 为可选的旧修复版。剪影差为两侧不重合面积占并集的比例。跳变按相邻像素的可见深度差计算。内退和外凸体积是该视角的深度差乘采样面积，遮挡换层也会影响体积估算，各视角不相加。</p>
+<p>H1 为高模，H2 为简化版，H3 为当前修复版，H5 至 H9 为发流、拟合与展示阶段，before 为可选的对照版。剪影差为两侧不重合面积占并集的比例。跳变按相邻像素的可见深度差计算。内退和外凸体积是该视角的深度差乘采样面积，遮挡换层也会影响体积估算，各视角不相加。</p>
 <p>仅按高模与当前候选的比较决定量测状态。<a href="preserve.json">完整数据与文件指纹</a></p>
 <script>const report={safe},packed={json.dumps(encoded)};"""
     html+="""const el=k=>document.getElementById(k),pair=el('pair'),view=el('view'),row=el('row'),heat=el('heat'),plot=el('chart');
@@ -79,6 +79,6 @@ function show(){
 }
 heat.onpointermove=e=>{const r=heat.getBoundingClientRect();px=Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left)*n/r.width)));row.value=Math.floor((e.clientY-r.top)*n/r.height);draw()};
 el('peak').onclick=()=>{let [l,t,r,b]=report.comparisons[pair.value].views[view.value].hotspot.box_px;px=Math.floor((l+r)/2);row.value=(t+b)/2;draw()};
-pair.onchange=view.onchange=show;row.oninput=draw;pair.value=report.comparisons['H1-H3']?'H1-H3':'H1-H2';view.value=Object.values(report.comparisons[pair.value].regions)[0].view;show();
+pair.onchange=view.onchange=show;row.oninput=draw;pair.value=Object.keys(report.comparisons).filter(k=>k.startsWith('H1-H')).sort().pop();view.value=Object.values(report.comparisons[pair.value].regions)[0].view;show();
 </script></html>"""
     (out/'index.html').write_text(html,encoding='utf8')

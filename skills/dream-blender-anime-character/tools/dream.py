@@ -57,7 +57,7 @@ def main():
     sys.path.insert(0,str(HERE))
     if sys.argv[1:2] == ['hair-fit']:
         from hair_fit import main as fit
-        return fit(sys.argv[2:])
+        return fit(sys.argv[2:],binary)
     if sys.argv[1:2] == ['hair-preserve']:
         from hair_preserve import main as preserve
         return preserve(sys.argv[2:],binary)

@@ -29,7 +29,7 @@ def number(x):
     return type(x) in (int, float) and math.isfinite(x)
 
 
-def build(spec, output, addon):
+def build(spec, output, addon, sampled=None):
     if not (addon / "core" / "hairmesh_io.py").is_file() or addon.name.lower() != "hairmesh":
         raise ValueError("--addon must name the installed hairmesh package folder")
     sys.path.insert(0, str(addon.parent))
@@ -131,6 +131,8 @@ def build(spec, output, addon):
             raise ValueError(f"invalid sampled surface: {wall.name}")
         if any(a.distanceTo(b) < 1e-7 for a, b in zip(mesh.pos[::2], mesh.pos[1::2])):
             raise ValueError(f"zero width: {wall.name}")
+        if sampled is not None:
+            sampled[wall.name]=[p.toArray() for p in mesh.pos]
     with output.open("x", encoding="utf-8") as f:
         f.write(text)
     print(json.dumps(dict(groups=len(groups), anchors=len(anchors), curves=len(rails),

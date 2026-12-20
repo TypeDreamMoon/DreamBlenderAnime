@@ -21,12 +21,29 @@ def imports(path):
         bpy.ops.import_scene.fbx(**opts,use_anim=False,use_image_search=False)
     elif suffix in ('.glb','.gltf'):
         bpy.ops.import_scene.gltf(**opts)
+    elif suffix=='.npz':
+        with np.load(path,allow_pickle=False) as data:
+            xyz,t=data['xyz'],data['tri']
+        if (xyz.ndim!=2 or xyz.shape[1]!=3 or not np.isfinite(xyz).all() or t.ndim!=2
+                or t.shape[1]!=3 or not len(t) or t.dtype.kind not in 'iu'
+                or t.min()<0 or t.max()>=len(xyz)):
+            raise ValueError('expected finite xyz vertices and valid triangle indices')
+        m=bpy.data.meshes.new('Sample')
+        m.vertices.add(len(xyz))
+        m.vertices.foreach_set('co',np.ascontiguousarray(xyz,dtype='f').ravel())
+        m.loops.add(t.size)
+        m.loops.foreach_set('vertex_index',np.ascontiguousarray(t,dtype='i').ravel())
+        m.polygons.add(len(t))
+        m.polygons.foreach_set('loop_start',np.arange(0,t.size,3,dtype='i'))
+        m.update(calc_edges=True)
+        obj=bpy.data.objects.new('Sample',m)
+        bpy.context.scene.collection.objects.link(obj)
     elif suffix=='.obj':
         bpy.ops.wm.obj_import(**opts)
     elif suffix in ('.usd','.usdz'):
         bpy.ops.wm.usd_import(**opts)
     else:
-        raise ValueError('use static hair FBX, GLB, OBJ or USD')
+        raise ValueError('use static hair FBX, GLB, OBJ, USD or triangulated NPZ')
     meshes=sorted((o for o in bpy.context.scene.objects if o.type=='MESH' and len(o.data.polygons)),key=lambda o:o.name)
     if not meshes or any(o.type=='ARMATURE' for o in bpy.context.scene.objects):
         raise ValueError('provide pure, static hair geometry')
@@ -72,6 +89,8 @@ def load_mesh(path,model,count):
     faces=np.empty((len(mesh.loop_triangles),3),'i')
     mesh.vertices.foreach_get('co',xyz.ravel())
     mesh.loop_triangles.foreach_get('vertices',faces.ravel())
+    if count is None:
+        return xyz,faces
     # Sample barycentric coordinates uniformly by triangle area, not vertex density.
     area=np.empty(len(faces),'d')
     for j in range(0,len(faces),65536):

@@ -73,6 +73,7 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
     assert np.allclose(spec['points_mm'][key+'.0.0'],locked[0,0]+[1,2,40])
     if args.addon:
         assert report['native_sha256']==digest(root/'full/Hair.hairmesh')
+        assert report['surface_sha256']==digest(root/'full/surface.obj') and report['native_triangles']>0
     run('full',ok=False)
     run('negative','--pitch-mm',-1,ok=False)
     run('unknown','--only',9,ok=False)

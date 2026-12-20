@@ -3,7 +3,8 @@ import argparse
 import json
 import math
 from pathlib import Path
-import sys
+import subprocess
+import tempfile
 
 from inputs import digest,unique_keys
 
@@ -52,16 +53,80 @@ def spec_for(grids,report,step,offset):
     return dict(points_mm=points,panels=panels,step_mm=step)
 
 
-def run(args):
-    from hair_strips import Reference,fit,load,norm
+def inputs(args,offset,binary):
+    from hair_strips import load
+    job={}
+    src={'cage':args.cage.resolve(strict=True),'high':args.high.resolve(strict=True)}
+    if src['cage'].suffix.lower()=='.blend':
+        if not args.mesh or args.flow==args.part:
+            raise ValueError('use --mesh and distinct --flow and --part integer attributes')
+        job.update(mesh=args.mesh,flow=args.flow,part=args.part,offset_mm=offset.tolist())
+        job['cage']=str(src['cage'])
+    elif src['cage'].suffix.lower()!='.npz':
+        raise ValueError('supply H5 as a .blend or .npz')
+    if src['high'].suffix.lower()!='.npz':
+        if not args.registration:
+            raise ValueError('use --registration with H1 world-to-mm settings from the preserve profile')
+        item=read(args.registration)['models']['H1']
+        job['transform']={k:item[k] for k in ('mm_per_unit','rotation','offset_mm') if k in item}
+        job['high']=str(src['high'])
+    elif args.registration:
+        raise ValueError('NPZ uses registered millimetres. Do not transform it twice')
+    with tempfile.TemporaryDirectory(dir=args.out.parent) as d:
+        folder=Path(d)
+        if job:
+            (folder/'job.json').write_text(json.dumps(job,allow_nan=False),encoding='utf8')
+            if args.blender or 'cage' not in job:
+                exe=binary(args.blender)
+            else:
+                from prepare import candidates
+                import os
+                import re
+                def version(path):
+                    nums=re.findall(r'\d+',path.parent.name)
+                    return tuple(map(int,nums))
+                found=[f for f in candidates(None) if f.is_file()]
+                exe=binary(os.environ.get('BLENDER_BIN') or (str(max(found,key=version)) if found else None))
+            subprocess.run([exe,'-b','--factory-startup','--disable-autoexec',
+                            '--threads','4','--python-exit-code','9','-P',
+                            str(Path(__file__).with_name('hair_fit_reader.py').resolve()),'--',str(folder)],check=True)
+            for k in src:
+                if k in job:
+                    src[k]=folder/(k+'.npz')
+        frame={k:v for k,v in job.items() if k not in ('cage','high')}
+        return load(src['cage'],True),load(src['high']),frame
+
+
+def export_mesh(path,samples,offset):
+    """Keep the actual re-evaluated surface, with neutral OBJ axes for Blender reimport."""
+    triangles=0
+    index=1
+    with path.open('x',encoding='utf8',newline='\n') as out:
+        out.write('# HairMesh static curves, local millimetres, OBJ +Y up\n')
+        for name,band in samples.items():
+            xyz=np.asarray(band,dtype=float)[:,[0,2,1]]*[1,-1,1]-offset
+            if len(xyz)<4 or len(xyz)%2 or not np.isfinite(xyz).all():
+                raise ValueError('expected two finite vertices per wall row')
+            out.write(f'g {name}\n')
+            for x,y,z in xyz:
+                out.write(f'v {x:.8f} {z:.8f} {-y:.8f}\n')
+            for j in range(index,index+len(xyz)-2,2):
+                out.write(f'f {j} {j+1} {j+3} {j+2}\n')
+                triangles+=2
+            index+=len(xyz)
+    return triangles
+
+
+def run(args,binary):
+    from hair_strips import Reference,fit,norm
     opts={k:getattr(args,k) for k in DEFAULTS}
     validate(opts)
     offset=vec(args.offset_mm)
     if not 0<args.step_mm<math.inf:
         raise ValueError('step_mm must be positive')
     hashes=dict(cage=digest(args.cage),high=digest(args.high))
-    xyz,t,faces,flow,part=load(args.cage,True)
-    hi,tri=load(args.high)
+    args.out.parent.mkdir(parents=True,exist_ok=True)
+    (xyz,t,faces,flow,part),(hi,tri),frame=inputs(args,offset,binary)
     full=set(map(int,np.unique(flow)))
     wanted=full if not args.only else set(args.only)
     overrides=read(args.hints) if args.hints else {}
@@ -72,13 +137,13 @@ def run(args):
     d=high.tree.query(xyz)[0]
     if np.median(d)>max(2*opts['capture_mm'],.06*norm(np.ptp(xyz,axis=0))):
         raise ValueError('H1 and H5 appear misregistered. Check units, pivot and rotation')
-    report=dict(schema='dream-hair-fit/1',sources=hashes,options=opts,hints=overrides,
+    report=dict(schema='dream-hair-fit/1',sources=hashes,frame=frame,options=opts,hints=overrides,
                 origin_mm=origin.tolist(),offset_mm=offset.tolist(),step_mm=args.step_mm,
                 flows={},panels={},frozen=[],unresolved=[])
     grids={};mapping={}
     if args.freeze:
         old=read(args.freeze/'fit.json')
-        if old['sources']!=hashes or old['offset_mm']!=offset.tolist() or old['step_mm']!=args.step_mm:
+        if old.get('frame',{})!=frame or old['sources']!=hashes or old['offset_mm']!=offset.tolist() or old['step_mm']!=args.step_mm:
             raise ValueError('frozen source, frame or native step changed')
         if digest(args.freeze/'panels.npz')!=old['grid_sha256']:
             raise ValueError('frozen controls changed')
@@ -148,7 +213,10 @@ def run(args):
     if args.addon:
         from build_panels import build
         dest=out/'Hair.hairmesh'
-        build(spec,dest,args.addon.resolve())
+        samples={}
+        build(spec,dest,args.addon.resolve(),sampled=samples)
+        report['native_triangles']=export_mesh(out/'surface.obj',samples,offset)
+        report['surface_sha256']=digest(out/'surface.obj')
         report['native_sha256']=digest(dest)
     write('fit.json',report)
     print(len(mapping),'of',len(wanted),'flows,',len(grids),'panels,',len(spec['points_mm']),
@@ -158,10 +226,15 @@ def run(args):
         raise SystemExit(3)
 
 
-def main(args):
+def main(args,binary):
     p=argparse.ArgumentParser(prog='dream.py hair-fit',description=__doc__)
-    p.add_argument('--cage',type=Path,required=True,help='H5 xyz, idx, degree, flow, part arrays in mm')
-    p.add_argument('--high',type=Path,required=True,help='registered H1 xyz and tri arrays in mm')
+    p.add_argument('--cage',type=Path,required=True,help='H5 labelled Blender control mesh or NPZ in mm')
+    p.add_argument('--high',type=Path,required=True,help='H1 static export or registered NPZ in mm')
+    p.add_argument('--blender')
+    p.add_argument('--mesh',help='name of continuous H5 mesh inside .blend')
+    p.add_argument('--flow',default='Hair.Flow')
+    p.add_argument('--part',default='Tripo.PartID')
+    p.add_argument('--registration',type=Path,help='hair-preserve profile for transforming the H1 export')
     p.add_argument('--out',type=Path,required=True,help='new output folder')
     p.add_argument('--addon',type=Path,help='trusted installed HairMesh package to write native curves too')
     p.add_argument('--origin-mm',nargs=3,type=float,help='head centre for inside seam orientation')
@@ -179,6 +252,6 @@ def main(args):
     global np
     try:
         import numpy as np
-        run(a)
-    except (OSError,TypeError,ValueError,KeyError,RuntimeError,IndexError,ImportError) as exc:
+        run(a,binary)
+    except (OSError,TypeError,ValueError,KeyError,RuntimeError,IndexError,ImportError,subprocess.CalledProcessError) as exc:
         p.error(str(exc))
