@@ -4,7 +4,7 @@
 
 ## 0 · 先确定在游戏里做什么
 
-实际查看主设，发现参考不足时按[开工选择](origin.md)先问能否优先用生图工具补图，记录用户已有决定与范围。不要用自画 SVG 代替这一步。先处理主设来源和授权，再推进依赖缺图的正式造型。
+新发型未定路线时，开工就按[发型选型](../../dream-blender-anime-hair/references/production.md)单独问是否用 Tripo + HairMesh。实际查看主设，发现参考不足时按[开工选择](origin.md)先问能否优先用生图工具补图，记录用户已有决定与范围。不要用自画 SVG 代替这一步。先处理主设来源和授权，再推进依赖缺图的正式造型。
 
 1. 找角色实际出现的场景、镜头距离、说话和表演需求、换装、持物与移动。核对主设、三视图和拆解图原件。先给出最能识别角色的轮廓、面部关系、姿态与色块，以及一个最可能失真的局部。
 2. 从项目根和设计资料根查美术规范、骨架标准、骨名父级映射、导入与性能要求、已有检查工具和认可资产。不要只按角色名字搜索。阅读原文并区分现行规则、历史实验和个人提案。未给骨架附件不表示项目没有规范。找到检查脚本先看用途、输入与安全边界，不自动执行项目代码。
@@ -48,7 +48,7 @@
 
 ## 发型小样与全头 · hair-sample、hair
 
-在衣装精修前按[发型独立验收](../../dream-blender-anime-hair/references/production.md)实际执行 Tripo 与 HairMesh 选型、小样试拟合、全头复看和[同机位量测](compare.md)。先执行 --through hair-sample，再执行 --through hair。旧记录用 python dream.py stage --supplement 打印新增字段，逐项合并，保留历史。固定原设无发需注明依据。单独头发任务按相同步骤检查，不强求重走整角前置阶段。
+在衣装精修前按[发型独立验收](../../dream-blender-anime-hair/references/production.md)实际执行 Tripo 与 HairMesh 选型、小样试拟合、全头复看和[同机位量测](compare.md)。先用 --through hair-route 核对用户选择，再执行 --through hair-sample 和 --through hair。旧记录用 python dream.py stage --supplement 打印新增字段，逐项合并，保留历史。固定原设无发需注明依据。单独头发任务按相同步骤检查，不强求重走整角前置阶段。
 
 ## 4 · 穿戴后重新检查身份
 
@@ -83,6 +83,7 @@ python dream.py stage --start Hero/start --through pose-ref
 python dream.py stage --start Hero/start --through face-ref
 python dream.py stage --start Hero/start --through 2
 python dream.py stage --start Hero/start --through 3
+python dream.py stage --start Hero/start --through hair-route
 python dream.py stage --start Hero/start --through hair-sample
 python dream.py stage --start Hero/start --through hair
 python dream.py stage --start Hero/start --through 4

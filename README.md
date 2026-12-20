@@ -28,7 +28,7 @@ python dream.py stage --start Hero/start --through 1
 
 ## 面部和发型独立对照
 
-完整人形默认先有独立的同角色 A-Pose 参考图，素体与着装分别同姿对照，关键镜头另验神态和持物。新头模默认先备齐中性无发正面、严格侧面和背面，斜侧独立复查。发型优先评估 [Tripo 参考与 HairMesh 拟合](skills/dream-blender-anime-hair/references/production.md)，先小样再全头。完整人形请按[阶段说明](skills/dream-blender-anime-character/references/production.md)执行 pose-ref、face-ref、hair-sample 和 hair，旧计划可用 python dream.py stage --supplement 查看新字段。
+完整人形默认先有独立的同角色 A-Pose 参考图，素体与着装分别同姿对照，关键镜头另验神态和持物。新头模默认先备齐中性无发正面、严格侧面和背面，斜侧独立复查。新发型未定路线时，助手会单独问是否使用 [Tripo 参考与 HairMesh 拟合](skills/dream-blender-anime-hair/references/production.md)，先小样再全头。完整人形请按[阶段说明](skills/dream-blender-anime-character/references/production.md)执行 pose-ref、face-ref、hair-route、hair-sample 和 hair，旧计划可用 python dream.py stage --supplement 查看新字段。
 
 [参考量测工具](skills/dream-blender-anime-character/references/compare.md)使用 Python 的 NumPy 与 Pillow，SciPy 可选。助手准备同机位原图、实拍、可见部件蒙版和地标，按视角给出轮廓重合率、边界误差、五官偏移和局部退步。在工具包根目录运行以下命令。
 

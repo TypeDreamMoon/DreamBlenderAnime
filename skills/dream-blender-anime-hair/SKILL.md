@@ -5,7 +5,9 @@ description: 在 Blender 里，按原画和已有头模制作、精修或验收�
 
 # 二次元角色发型
 
-制作新发型，特别是剧情近景角色，先完整读[独立验收](references/production.md)和[发片拟合](references/card-fitting.md)。优先评估 Tripo 参考网格 → 等比试戴与分区 → 小样截面拟合 → HairMesh 原生可编辑曲面 → 全头分层。缺工具时主动说明影响和安装选项，外发与付费另核对。不要等用户再次提醒。局部通过后才展开全头，交付前做[精确对照](../dream-blender-anime-character/references/compare.md)与独立转面复审。
+**新做发型且路线未定时，先问“这次要用 Tripo 做发型体块，再用 HairMesh 拟合成能逐束调的发片吗？”** 已指定路线直接沿用。只准补图或暂缺插件不能默认走本地。未答复先做独立工作，保留路线待选。
+
+先完整读[独立验收](references/production.md)和[发片拟合](references/card-fitting.md)。优先评估 Tripo 参考网格 → 等比试戴与分区 → 小样截面拟合 → HairMesh 原生可编辑曲面 → 全头分层。缺工具时主动说明影响和安装选项，外发与付费另核对。不要等用户再次提醒。局部通过后才展开全头，交付前做[精确对照](../dream-blender-anime-character/references/compare.md)与独立转面复审。
 
 整角新设按[穿戴验收](../dream-blender-anime-character/references/production.md)先保角色识别特征。短发也要查侧面体积和后脑下缘。整圈重复扫掠造成厚管、发尾齐齿或发际硬边时，先试一组薄边主片和错层负形，用斜前与俯视对照再铺开。
 

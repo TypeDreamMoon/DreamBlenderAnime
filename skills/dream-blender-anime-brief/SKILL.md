@@ -7,6 +7,8 @@ description: 风格化角色和换装开工前审图、梳理冲突并做一次�
 
 先打开主设、清点可用图。缺 A 姿或无发正侧背时，若用户未表态，第一轮按[补图选择](../dream-blender-anime-character/references/origin.md)直接问能否用原设优先生图。不要默默改用自画 SVG。已同意、已拒绝或现图齐全时不重问。
 
+新角色需要做头发且未定路线时，同轮另问[是否用 Tripo + HairMesh](../dream-blender-anime-hair/references/production.md)，资料齐全也要确认。只同意补图不能代替这项选择。
+
 不同画风或比例优先读[角色适配](../dream-blender-anime-character/references/style.md)。有插件或云服务需求时按[工具选择](../dream-blender-anime-character/references/providers.md)核对授权。
 
 读同一角色的 CHARACTER.md、最新纠正、实际参考与可用工程。列出已定项、可推断项、选错会返工的项。区分图中文字、用户标注和明确指令。用两三句话告诉用户你看到了什么。

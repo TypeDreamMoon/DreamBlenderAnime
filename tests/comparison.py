@@ -147,6 +147,22 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
     sample.update({'路线':'本地发片','小样对照':'ref.png','小样结论':'返修'})
     reject(lambda:check('hair-sample'))
     sample['小样结论']='可继续'
+    sample['Tripo与HairMesh取舍及授权']='只批准补图，未启用插件'
+    sample['用户选定路线']='待答复'
+    for phase in ('hair-route','hair-sample','hair',4):
+        reject(lambda:check(phase))
+    sample['用户答复依据']='待答复'
+    sample['用户选定路线']='本地发片'
+    reject(lambda:check('hair-route'))
+    sample['用户选定路线']='Tripo+HairMesh'
+    sample['用户答复依据']='用户要求按体块拟合原生发片'
+    reject(lambda:check('hair-route'))
+    sample['路线']='Tripo+HairMesh'
+    sample['小样对照']=''
+    check('hair-route')
+    reject(lambda:check('hair-sample'))
+    sample.update({'路线':'本地发片','用户选定路线':'本地发片','用户答复依据':'用户明确指定本地发片',
+                   'Tripo与HairMesh取舍及授权':'仅用本机曲线，不上传','小样对照':'ref.png'})
     check('hair-sample')
     reject(lambda:check(4))
     hair=plan['发型']

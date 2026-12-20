@@ -174,10 +174,10 @@ def face_comparison(root, item, files):
     files['面部量测报告'] = digest(report)
 
 
-HAIR_PHASES = ('hair-sample','hair')
+HAIR_PHASES = ('hair-route','hair-sample','hair')
 HAIR_ROUTE = ('Tripo+HairMesh','已有网格+HairMesh','本地发片','指定结构')
 HAIR = {
-    '发型小样': ('路线','Tripo与HairMesh取舍及授权','原设特征和保留量','最难局部与试拟合结果','小样结论','小样对照'),
+    '发型小样': ('路线','用户选定路线','用户答复依据','Tripo与HairMesh取舍及授权','原设特征和保留量','最难局部与试拟合结果','小样结论','小样对照'),
     '发型': ('发缝与覆盖','耳侧收束和发尾节奏','修改与复开实测','误差解释与返修','复查结论',
             '发型工程','原设对照','单色多视图','逐束分色','发片线框','留出视角实拍','对照配置','量测报告'),
 }
@@ -270,6 +270,14 @@ def check_hair(root, record, phase, excluded, pictures, files):
         return
     if route not in HAIR_ROUTE:
         raise ValueError('请先填写发型小样路线。旧计划用 stage --hair-template 补两节，保留既有记录')
+    if (sample.get('用户选定路线') != route or not meaningful(sample.get('用户答复依据'))
+            or sample['用户答复依据'].strip() in ('待答复','未询问','未答复','仅授权补图')):
+        raise ValueError('先问用户是否用 Tripo + HairMesh，记录实际答复及对应路线。'
+                         '只同意补图、插件未启用或尚未答复均不能默认本地发片')
+    if not meaningful(sample.get('Tripo与HairMesh取舍及授权')):
+        raise ValueError('记录本次适用的安装、上传及耗点范围。选定路线不代表授权外发')
+    if phase=='hair-route':
+        return
     for label,fields in HAIR.items():
         item = record.get(label,{})
         missing = [k for k in fields if not meaningful(item.get(k))]
@@ -451,6 +459,6 @@ def main(args):
     if phase=='face-ref' and read(a.start/'stages.json')['开工选择']['面部起点']=='凛母版捏改':
         print('从 Rin_Face.blend 副本起步。用 dream.py face-base --help 查看捏改与回读方法。')
     if phase==3:
-        print('下一步先读 hair/SKILL.md 和 references/card-fitting.md。优先评估 Tripo + HairMesh，先过 --through hair-sample，再过 --through hair。')
+        print('新发型先问用户是否用 Tripo + HairMesh，已有明确选择不重问。读 hair/SKILL.md，依次检查 --through hair-route、hair-sample、hair。')
     print('已核对记录至',a.through,LABELS[phase] if type(phase)==int else phase,'。内容、审美、独立评审和实机状态须另核。')
     print(json.dumps(files,ensure_ascii=False,indent=2))
