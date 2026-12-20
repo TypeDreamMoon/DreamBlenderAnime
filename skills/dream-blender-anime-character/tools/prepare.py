@@ -163,5 +163,5 @@ def main():
     print('在 stages.json 填开工选择和视图来源。详见 references/origin.md。')
     print('Default A-Pose: inspect a separate reference with --through pose-ref. Compare both body and clothed front views.')
     print('Before face modeling: supply front, side and back references. Use --through face-ref and dream.py compare.')
-    print('Before clothing: evaluate Tripo + HairMesh, then --through hair-sample and --through hair.')
+    print('新发型先问用户选型。Tripo + HairMesh 需完成 H0 到 H9，H1、H2、H4 的扣点操作逐项先问，见 hair/references/tripo.md。')
     print('Fill stages.json: confirm reference choices, project rules and base strategy. Then run dream.py stage --start',out,'--through 1')

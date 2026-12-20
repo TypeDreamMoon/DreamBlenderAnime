@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 
 from inputs import digest, relative_file, unique_keys
+import hair_pipeline
 
 LABELS = ('项目', '母版', '面部', '身体', '穿戴', '动态', '复审')
 # A short decision plus a few reproducible artifacts per checkpoint.
@@ -219,7 +220,7 @@ def face_comparison(root, item, files):
     files['面部量测报告'] = digest(report)
 
 
-HAIR_PHASES = ('hair-route','hair-sample','hair')
+HAIR_PHASES = ('hair-route',*hair_pipeline.STEPS,'hair-sample','hair')
 HAIR_ROUTE = ('Tripo+HairMesh','已有网格+HairMesh','本地发片','指定结构')
 HAIR = {
     '发型小样': ('路线','用户选定路线','用户答复依据','Tripo与HairMesh取舍及授权','原设特征和保留量','最难局部与试拟合结果','小样结论','小样对照'),
@@ -229,7 +230,8 @@ HAIR = {
 
 
 def hair_template():
-    return {label:dict.fromkeys(fields,'') for label,fields in HAIR.items()}
+    return {**{label:dict.fromkeys(fields,'') for label,fields in HAIR.items()},
+            'Tripo流程':hair_pipeline.template()}
 
 
 def check_comparison(config, path, model_hash, part="hair", files=None, repaired=False):
@@ -310,9 +312,11 @@ def check_comparison(config, path, model_hash, part="hair", files=None, repaired
         raise ValueError('整头重叠不足以判断局部，补独立地标或有效区域')
 
 
-def check_hair(root, record, phase, excluded, pictures, files):
+def check_hair(root, record, phase, excluded, pictures, files, before=False):
     sample = record.get('发型小样',{})
     route = sample.get('路线')
+    if (before or phase in hair_pipeline.STEPS) and route!='Tripo+HairMesh':
+        raise ValueError('H0 至 H9 仅用于用户选定的 Tripo+HairMesh 路线')
     if route=='原设无发':
         if not meaningful(sample.get('原设特征和保留量')):
             raise ValueError('无发角色需说明原设依据')
@@ -327,7 +331,13 @@ def check_hair(root, record, phase, excluded, pictures, files):
     if not meaningful(sample.get('Tripo与HairMesh取舍及授权')):
         raise ValueError('记录本次适用的安装、上传及耗点范围。选定路线不代表授权外发')
     if phase=='hair-route':
+        if route=='Tripo+HairMesh':
+            print('先按发型专项手册完成 H0 独立多视图，H1、H2、H4 分别核实费用与授权。')
         return
+    if route=='Tripo+HairMesh':
+        hair_pipeline.check(root,record,phase,excluded,pictures,files,before)
+        if before or phase in hair_pipeline.STEPS[:6]:
+            return
     for label,fields in HAIR.items():
         item = record.get(label,{})
         missing = [k for k in fields if not meaningful(item.get(k))]
@@ -341,7 +351,7 @@ def check_hair(root, record, phase, excluded, pictures, files):
             files[role] = evidence(path, role, 'image', excluded, pictures)
         if sample['小样结论']!='可继续':
             raise ValueError('局部小样先返修，再扩展全头')
-        if phase=='hair-sample':
+        if phase in ('hair-sample','H6','H7','H8'):
             return
     scene = relative_file(root,item['发型工程'])
     hash_value = evidence(scene,'发型工程','blend',excluded,pictures)
@@ -429,9 +439,15 @@ def check_study(folder):
     return excluded
 
 
-def check(folder, through):
+def check(folder, through, before=False, hair_only=False):
     folder = folder.resolve(strict=True)
     record = read(folder/'stages.json')
+    if hair_only:
+        if through not in HAIR_PHASES:
+            raise ValueError('--hair-only 仅核对独立发型，不可代替整角阶段')
+        files={}
+        check_hair(folder.parent,record,through,set(),set(),files,before)
+        return files
     sources = read(folder/'sources.json')
     if not meaningful(record['角色']) or record['角色']!=sources['name']:
         raise ValueError('角色与开工记录不匹配')
@@ -472,7 +488,7 @@ def check(folder, through):
         if stage==3:
             check_pose(folder.parent,item,files,'身体工程','body')
             if through!=3:
-                check_hair(folder.parent,record,through,excluded,pictures,files)
+                check_hair(folder.parent,record,through,excluded,pictures,files,before)
         if stage==4:
             check_pose(folder.parent,item,files,'整角工程','look')
         if stage==6:
@@ -497,14 +513,21 @@ def main(args):
         print(json.dumps(hair_template(),ensure_ascii=False,indent=2))
         return
     p.add_argument('--start',type=Path,required=True,help='prepare output directory')
-    p.add_argument('--through',choices=[*map(str,range(7)),'pose-ref','face-ref',*HAIR_PHASES],required=True)
+    p.add_argument('--hair-only',action='store_true',help='standalone hair evidence, without full character approval')
+    group=p.add_mutually_exclusive_group(required=True)
+    group.add_argument('--through',choices=[*map(str,range(7)),'pose-ref','face-ref',*HAIR_PHASES])
+    group.add_argument('--before',choices=list(hair_pipeline.CLOUD),help='offline credit and upload checklist before submitting')
     p.epilog='Use stage --supplement for the additional planning and evidence fields in older plans.'
     a = p.parse_args(args)
     try:
-        phase = int(a.through) if a.through.isdigit() else a.through
-        files = check(a.start,phase)
+        phase = a.before or (int(a.through) if a.through.isdigit() else a.through)
+        files = check(a.start,phase,bool(a.before),a.hair_only)
     except (OSError,ValueError,KeyError,TypeError,AttributeError) as exc:
         p.error(f'证据不足或格式错误。{exc}')
+    if a.before:
+        return
+    if a.hair_only:
+        print('仅检查独立发型，未核对整角。')
     if phase==1:
         print('下一步先校准同角色 A-Pose 并执行 --through pose-ref，再完成面部正、侧、背三视图和 --through face-ref。无发中性脸量测用 dream.py compare。')
     if phase=='face-ref' and read(a.start/'stages.json')['开工选择']['面部起点']=='凛母版捏改':
@@ -512,6 +535,6 @@ def main(args):
     if phase=='face-ref':
         print('逐侧标注眼睑、颊颏和侧脸曲线，预定容差。超差先检查参考和投影，按需用 face-adjust 修形。')
     if phase==3:
-        print('新发型先问用户是否用 Tripo + HairMesh，已有明确选择不重问。读 hair/SKILL.md，依次检查 --through hair-route、hair-sample、hair。')
+        print('新发型先问用户是否用 Tripo + HairMesh，已有明确选择不重问。读 hair/SKILL.md，先检查 --through hair-route。Tripo+HairMesh 须经 H0 至 H9，生成、P2、重新拆件分别先问积分授权。')
     print('已核对记录至',a.through,LABELS[phase] if type(phase)==int else phase,'。内容、审美、独立评审和实机状态须另核。')
     print(json.dumps(files,ensure_ascii=False,indent=2))

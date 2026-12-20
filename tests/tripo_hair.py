@@ -34,3 +34,136 @@ assert sample(xyz,broken,options)['8']['components']==2
 reject(lambda:sample(xyz,[((0,1,2),0,-1,1)],options))
 reject(lambda:sample(xyz,faces,dict(axis='Y',cuts=3)))
 print('Section geometry and provenance checks passed')
+
+# Use tiny signature fixtures for the file gates, never for visual acceptance.
+import copy
+import json
+import subprocess
+import tempfile
+
+from inputs import digest
+import stages
+import hair_pipeline as hp
+from PIL import Image
+
+(ROOT/'.tmp').mkdir(exist_ok=True)
+with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
+    root=Path(tmp)
+    start=root/'start'
+    start.mkdir()
+    def write(file,data):
+        (root/file).write_text(json.dumps(data,ensure_ascii=False),encoding='utf8')
+        return file
+    def png(n):
+        im=Image.new('L',(24,24))
+        for i in range(5,19):
+            for j in range(6,18):
+                im.putpixel((i,j),255)
+        im.putpixel((10,10),n)
+        im.save(root/f'{n}.png')
+        return f'{n}.png'
+    def cli(*args,ok=True):
+        write('start/stages.json',plan)
+        result=subprocess.run([sys.executable,'-B','-X','utf8',str(tools/'dream.py'),*map(str,args)],
+                              capture_output=True,encoding='utf8',errors='replace')
+        if (result.returncode==0)!=ok:
+            raise AssertionError((args,result.stdout[-400:],result.stderr[-600:]))
+        return result.stdout+result.stderr
+    def run(phase,before=False):
+        return stages.check(start,phase,before=before,hair_only=True)
+    def save():
+        write('start/stages.json',plan)
+    plan=stages.hair_template()
+    steps=plan['Tripo流程']
+    sample_record=plan['发型小样']
+    sample_record.update(dict.fromkeys(sample_record,'本地测试数据'))
+    sample_record.update(路线='Tripo+HairMesh',用户选定路线='Tripo+HairMesh',小样结论='可继续',小样对照=png(1))
+    args=['stage','--start',start,'--hair-only']
+    assert json.loads(cli('stage','--hair-template'))['Tripo流程']==steps
+    assert 'Tripo流程' in json.loads(cli('stage','--supplement'))
+    cli(*args,'--through','hair-route')
+    cli(*args,'--through','hair-sample',ok=False)
+    cli(*args,'--through','4',ok=False)
+    local=copy.deepcopy(plan)
+    del local['Tripo流程']
+    reject(lambda:stages.check_hair(root,local,4,set(),set(),{}))
+    reject(lambda:stages.check_hair(root,local,'hair-sample',set(),set(),{}))
+    for i,tag in enumerate(hp.STEPS):
+        item=steps[tag]
+        item.update(结论='可继续')
+        item[hp.NOTES[i]]='合成样例，检查阶段关系'
+        if i:
+            item['输入SHA256']=hashes[hp.STEPS[i-1]]
+        else:
+            item['视图']['front']=png(2)
+            save()
+            reject(lambda:run(tag))
+            item['视图']['back']=png(3)
+        if tag in hp.CLOUD:
+            item.update(来源='本次云任务',费用与范围='该阶段一次任务，仅测试，不外发')
+            assert '积分' in cli(*args,'--before',tag,ok=False)
+            item.update(授权状态='用户已同意',用户答复依据='仅选路线')
+            save()
+            reject(lambda:run(tag,True))
+            item['用户答复依据']='模拟同意本次操作 '+tag
+            assert '未提交' in cli(*args,'--before',tag)
+            item['任务记录']='offline-'+tag
+            save()
+            reject(lambda:run(tag,True))
+        if '对照图' in item:
+            item['对照图']=png(10+i)
+        if i:
+            name=tag+('.glb' if i<=4 else '.blend')
+            (root/name).write_bytes(b'BLENDER-mock-'+tag.encode())
+            item['产物']=name
+        if i==5:
+            doc=dict(schema='dream-hair-sections/1',model_sha256=digest(root/name),flows=sections)
+            item['截面报告']=write('cuts.json',doc)
+        if i==6:
+            item['发片对应']={'8':['片一']}
+        if i==7:
+            item['发片对应']={'8':['片一'],'9':['片二']}
+        if i==8:
+            native=dict(app='anime-hair-modeler',roots=[1],anchors=[dict(id=j) for j in range(4)],
+                        items=[dict(type='curve',id=1,anchors=[0,1]),dict(type='curve',id=2,anchors=[2,3]),
+                               dict(type='surface',a=1,b=2)])
+            item['产物']=write('trial.hairmesh',native)
+        if i==9:
+            hair=plan['发型']
+            hair.update(dict.fromkeys(hair,'合成夹具'))
+            for j,k in enumerate(('原设对照','单色多视图','逐束分色','发片线框','留出视角实拍')):
+                hair[k]=png(30+j)
+            v=dict(name='front',role='fit',registered=True)
+            for j,k in enumerate(('reference','candidate')):
+                v[k]=dict(image=png(40+j),mask='2.png',points=dict(tip=[12+j,12]))
+            write('profile.json',dict(part='hair',views=[v]))
+            cli('compare','--profile',root/'profile.json','--model',root/name,'--out',root/'review')
+            hair.update(发型工程=name,对照配置='profile.json',量测报告='review/comparison.json',复查结论='可继续')
+        save()
+        hashes=run(tag)
+        assert tag in hashes
+    cli(*args,'--through','hair')
+    cli(*args,'--through','hair-sample')
+    stages.check_hair(root,plan,6,set(),set(),{})
+    for tag,field,bad in [('H2','授权状态','待答复'),('H3','产物','H2.glb'),('H4','输入SHA256',hashes['H1']),
+                          ('H4','任务记录','offline-H1'),('H5','结论','返修'),('H6','发片对应',{'10':['虚构']}),
+                          ('H7','发片对应',{'8':['片一']}),('H7','发片对应',{'8':['丢弃小样'],'9':['片二']}),
+                          ('H8','产物','H7.blend'),('H9','产物','H6.blend')]:
+        altered=copy.deepcopy(plan)
+        altered['Tripo流程'][tag][field]=bad
+        reject(lambda:stages.check_hair(root,altered,4,set(),set(),{}))
+    steps['H2'].update(来源='复用已有',授权状态='',用户答复依据='')
+    save()
+    run('hair')
+    reject(lambda:run('H2',True))
+    old=sections['8']['components']
+    sections['8']['components']=2
+    reject(lambda:hp.check_sections(doc,doc['model_sha256']))
+    sections['8']['components']=old
+    reject(lambda:hp.check_sections(doc,'other model'))
+    native['items'][-1]['b']=999
+    write('trial.hairmesh',native)
+    reject(lambda:run('H8'))
+    (root/'H3.glb').write_bytes(b'different repaired geometry')
+    reject(lambda:run('H4'))
+print('H0-H9, charge prompts, stale input, native references and route checks passed')
