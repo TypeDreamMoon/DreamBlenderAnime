@@ -58,6 +58,11 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
         res=subprocess.run(cmd,capture_output=True,encoding='utf8',errors='replace')
         if res.returncode!=code:
             raise AssertionError((res.returncode,res.stdout[-500:],res.stderr[-800:]))
+        if code==0:
+            target=max(k for k in models if k!='before')
+            assert f'H1-{target} within configured limits' in res.stdout
+            for x,y in hp.pairs(p):
+                assert f'{x}-{y} surface P95' in res.stdout
         if code!=2:
             return read(root/dest/'preserve.json')
     item=dict(保形配置='test.json',保形报告='dent/preserve.json')
@@ -97,6 +102,18 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
     models['H5']=low
     fitted=run('trial',0)
     assert set(fitted['comparisons'])=={'H1-H5','H1-H6','H5-H6','H1-before','before-H6'}
+    trial=models.copy()
+    for tag in ('H5','H6','before'):
+        models.pop(tag)
+    # A faithfully converted dent is still a mismatch with the high mesh.
+    models.update(H7=trial['before'],H8=trial['before'],H9=trial['H6'])
+    rows=run('separate',0)['comparisons']
+    assert set(rows)=={'H1-H7','H1-H8','H1-H9','H7-H8','H8-H9'}
+    assert rows['H1-H7']['regions']['protected']['lost_pct']==100
+    assert rows['H7-H8']['regions']['protected']['p95_mm']<.001
+    assert rows['H1-H9']['regions']['protected']['lost_pct']==0
+    models.clear()
+    models.update(trial)
     models['H2']=low
     run('wrong-stages',2)
     models.pop('H5');models.pop('H6');models.pop('before')

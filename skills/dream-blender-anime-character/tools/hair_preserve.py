@@ -1,4 +1,4 @@
-"""Measure multi-view depth and sampled surface distances before segmenting repaired hair."""
+"""Measure depth and surface distances across repair, card fitting and conversion."""
 import argparse
 import json
 import math
@@ -298,12 +298,15 @@ def main(args,binary):
             with (a.out/'preserve.json').open('x',encoding='utf8') as f:
                 json.dump(report,f,indent=2,ensure_ascii=False,allow_nan=False)
         for key,row in report['comparisons'].items():
+            surface=' | '.join(f"{side} {v['p95_mm']:.3f} mm" for side,v in row['surface'].items())
+            print(f'{key} surface P95 | {surface}')
             for name,r in row['regions'].items():
                 print(f"{key} {name} P95 {r['p95_mm']:.2f} mm | inward {r['lost_pct']:.2f}% | outward {r['bulge_pct']:.2f}%")
         print(a.out/'index.html')
         if report['failures']:
             print('REWORK · '+', '.join(report['failures']))
             raise SystemExit(3)
-        print('Within configured limits. Inspect layers, topology and reference art before approval.')
+        target=max(k for k in spec['models'] if k!='before')
+        print(f'H1-{target} within configured limits. Check the other pairs, layers and reference art separately.')
     except (OSError,ValueError,TypeError,KeyError,AttributeError,OverflowError,subprocess.CalledProcessError) as e:
         p.error(str(e))

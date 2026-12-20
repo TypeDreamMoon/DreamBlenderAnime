@@ -155,6 +155,8 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
             item['发片对应']={'8':['片一']}
         if i==7:
             item['发片对应']={'8':['片一'],'9':['片二']}
+        for pair in hp.REVIEW_PAIRS.get(tag,()):
+            item['分段复查'][pair]=pair+' 合成量测和区域说明'
         if i==8:
             native=dict(app='anime-hair-modeler',roots=[1],anchors=[dict(id=j) for j in range(4)],
                         items=[dict(type='curve',id=1,anchors=[0,1]),dict(type='curve',id=2,anchors=[2,3]),
@@ -182,6 +184,9 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
                           ('H7','发片对应',{'8':['片一']}),('H7','发片对应',{'8':['丢弃小样'],'9':['片二']}),
                           ('H6','控制网',''),('H7','控制网','H6.npz'),('H7','输入控制网SHA256','old'),('H7','补片依据',{}),
                           ('H7','补片依据',{'片二':'重复来源'}),('H8','输入控制网SHA256','old'),
+                          ('H8','分段复查',{'H1-H7':'缺原生对照'}),
+                          ('H8','分段复查',{'H1-H7':'同一判断','H7-H8':'同一判断'}),
+                          ('H9','分段复查',{'H1-H9':steps['H8']['分段复查']['H7-H8']}),
                           ('H8','产物','H7.blend'),('H9','产物','H6.blend')]:
         altered=copy.deepcopy(plan)
         altered['Tripo流程'][tag][field]=bad

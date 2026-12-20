@@ -8,6 +8,7 @@ from inputs import digest,relative_file
 
 STEPS=tuple(f'H{i}' for i in range(10))
 CLOUD={'H1':'Tripo 多视图生成','H2':'Smart Low Poly P2 四边面优先','H4':'修复后重新精细拆件'}
+REVIEW_PAIRS={'H8':('H1-H7','H7-H8'),'H9':('H1-H9',)}
 NOTES=('发型特征与各视图校准','等比试戴与原设差异','面数与形状损失','拓扑修复和保形复查',
        '面对应与误切','顺发流重组与分叉','主束细束和交叠试拟合','保留小样与全头分层',
        '原生导线拖动和复开','轮廓发量锐边和材质复查')
@@ -33,6 +34,8 @@ def template():
             entry.update(发片对应={},补片依据={},控制网='')
         if i in (7,8):
             entry['输入控制网SHA256']=''
+        if tag in REVIEW_PAIRS:
+            entry['分段复查']=dict.fromkeys(REVIEW_PAIRS[tag],'')
         if i not in (0,6,9):
             entry['对照图']=''
         entry[NOTES[i]]=''
@@ -128,6 +131,7 @@ def check(root,record,phase,excluded,pictures,files,before=False):
     last='H6' if phase=='hair-sample' else phase if phase in STEPS else 'H9'
     seen=set()
     tasks=set()
+    observations=set()
     for i,tag in enumerate(STEPS[:STEPS.index(last)+1]):
         item=steps.get(tag,{})
         if not item:
@@ -157,6 +161,11 @@ def check(root,record,phase,excluded,pictures,files,before=False):
                 images[k]=evidence(relative_file(root,v),'H0 '+k,'image',excluded,pictures)
             files[tag]=hashlib.sha256(json.dumps(images,sort_keys=True).encode()).hexdigest()
             continue
+        for pair in REVIEW_PAIRS.get(tag,()):
+            note=item.get('分段复查',{}).get(pair)
+            if not meaningful(note) or note.strip() in observations:
+                raise ValueError(f'{tag} 请单独记录 {pair} 的量测和观察，转换误差与高模保形分开复核')
+            observations.add(note.strip())
         if not meaningful(item.get('产物')):
             raise ValueError(f'{tag} 缺少对应产物')
         path=relative_file(root,item['产物'])
@@ -220,6 +229,8 @@ def check(root,record,phase,excluded,pictures,files,before=False):
         print('H7 直接保留小样控制网，分层补齐主次束、内层和细梢，复查交接和留白。')
     if last=='H7':
         print('H8 从通过的全头发片转原生，分开复查高模到发片、发片到原生求值面的差异。')
+    if last=='H8':
+        print('H9 复查最终求值网与 H1 的差异，再与原设独立对照。发片转换精度不能代表造型相似度。')
     if last=='H2':
         print('H3 先核对高模保形。用 hair-preserve 比较 H1、H2、H3，超差先返修，不上传。')
     if last in ('H0','H1','H3'):
