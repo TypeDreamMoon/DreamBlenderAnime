@@ -128,6 +128,8 @@ def main():
     p.add_argument('--no-views', action='store_true', help='inspect data only, visual review remains pending')
     p.add_argument('--part', choices=('both','body','face'), default='both')
     a = p.parse_args(sys.argv[2:])
+    print('开工先查原设。缺少关键视图且未约定时，先问能否优先按原设生图。'
+          '不要自行画 SVG 代替原设。“从头制作”可从内置凛面部副本捏改。',flush=True)
     roots = list(dict.fromkeys(item.expanduser().resolve() for item in a.project))
     out = a.out.resolve()
     if not a.name.strip() or any(not path.is_dir() or path.parent == path for path in roots):
@@ -158,7 +160,8 @@ def main():
     if sorted(study['assets'])!=sorted(parts):
         raise SystemExit('Base study incomplete')
     print('Open sources.json and study.json.', 'Views pending.' if a.no_views else 'Inspect each PNG.')
+    print('在 stages.json 填开工选择和视图来源。详见 references/origin.md。')
     print('Default A-Pose: inspect a separate reference with --through pose-ref. Compare both body and clothed front views.')
     print('Before face modeling: supply front, side and back references. Use --through face-ref and dream.py compare.')
     print('Before clothing: evaluate Tripo + HairMesh, then --through hair-sample and --through hair.')
-    print('Fill stages.json: cite project rules, what transfers and what must be rebuilt. Then run dream.py stage --start',out,'--through 1')
+    print('Fill stages.json: confirm reference choices, project rules and base strategy. Then run dream.py stage --start',out,'--through 1')

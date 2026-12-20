@@ -62,7 +62,19 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
                         '骨架依据':'自建骨架','预算与交付范围':'可编辑人形与压力动作'})
     assert '人形骨骼标准' in stage(0,False)
     plan['项目']['骨架依据']='人形骨骼标准.md 第 2 行，骨长由星珂的关节位置重定'
+    assert '先问' in stage(0,False)
+    choices=plan['开工选择']
+    choices.update({'角色主设':'source.png','补图方式':'待答复','答复与范围':'缺头部三视图',
+                    '面部起点':'凛母版捏改','起点依据':'风格相近，先试保留原始面流'})
+    (start.parent/'source.png').write_bytes(b'\x89PNG\r\n\x1a\nart fixture')
+    assert '先问' in stage(0,False)
+    choices.update({'补图方式':'仅用现有资料','答复与范围':'本地已有同角度图'})
+    choices['面部起点']='从头制作'
+    assert '面部起点' in stage(0,False)
+    choices['面部起点']='凛母版捏改'
     stage(0,True)
+    supplement=json.loads(run('stage','--supplement'))
+    assert '开工选择' in supplement and '捏改回读' in supplement['面部']
     assert '母版' in stage(1,False)
     plan['母版'].update({'面部保留与重做':'保留独立眨眼，重标眼距',
                         '身体保留与重做':'按当前角色标定肘部轴与骨长','独立检查条件':'仰视说话'})
@@ -79,6 +91,10 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
     plan['A姿参考'].update({'A姿正面参考':'pose.png','同角色来源与补图依据':'模拟独立姿态',
                               '肩肘腕与足底标尺':'同一视角相同尺寸'})
     (start.parent/'pose.png').write_bytes(b'\x89PNG\r\n\x1a\npose fixture')
+    origins=choices['视图来源']
+    origins['A姿正面参考']='自描 SVG'
+    assert 'SVG' in stage('pose-ref',False)
+    origins['A姿正面参考']='原设'
     stage('pose-ref',True)
     assert '背面参考' in stage('face-ref',False)
     # Distinct images are only fixtures for the evidence path checks.
@@ -91,7 +107,13 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
                          chunk(b'IDAT',zlib.compress(bytes([0,i])))+chunk(b'IEND',b''))
         plan['面部参考'][key] = file.name
     plan['面部参考'].update({'来源与推断':'测试夹具','中性姿态与同尺度校准':'测试坐标系'})
-    stage('face-ref',True)
+    origins.update({'正面参考':'原设','侧面参考':'用户确认','背面参考':'授权生图'})
+    assert '未获授权' in stage('face-ref',False)
+    choices.update({'补图方式':'已授权生图','答复与范围':'测试夹具，模拟允许补背面'})
+    assert '推断视图' in stage('face-ref',True)
+    origins['背面参考']='自绘 SVG 转 PNG'
+    assert 'SVG' in stage('face-ref',False)
+    origins['背面参考']='授权生图'
     original=plan['面部参考']['背面参考']
     plan['面部参考']['背面参考']=plan['面部参考']['侧面参考']
     assert '重复' in stage('face-ref',False)

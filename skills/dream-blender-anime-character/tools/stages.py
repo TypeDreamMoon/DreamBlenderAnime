@@ -55,6 +55,75 @@ POSE_CHECKS = ('A姿配置','A姿报告','同姿偏差与返修','A姿复查结�
 ACTING = ('剧情或关键镜头依据','眼神嘴角与头肩','重心手势与持物','最不像的地方与复查','美术复查结论','关键镜头对照')
 
 
+START_FIELDS = ('角色主设','补图方式','答复与范围','面部起点','起点依据')
+START_ROUTES = ('凛母版捏改','项目母版','已有工程续改','用户指定自建','结构不适配')
+ART_CHOICES = ('原图齐全','已授权生图','仅用现有资料','用户供图')
+ART_TYPES = ('原设','用户确认','授权生图')
+ART_VIEWS = ('A姿正面参考','穿戴A姿参考','正面参考','侧面参考','背面参考')
+IDENTITY_FIELDS = ('主设同屏对照','对原设的偏差','地标采集方法','捏改回读')
+
+
+def origin_template():
+    fields = dict.fromkeys(START_FIELDS,'')
+    fields['视图来源'] = dict.fromkeys(ART_VIEWS,'')
+    return fields
+
+
+def check_start(record):
+    item=record.get('开工选择',{})
+    if item.get('补图方式') not in ART_CHOICES or not meaningful(item.get('答复与范围')):
+        raise ValueError('先看已有图，缺图且未约定时先问能否按主设优先生图。'
+                         '请记录答复与范围，待答复不等于同意。旧计划见 stage --supplement')
+    if item.get('面部起点') not in START_ROUTES or not meaningful(item.get('起点依据')):
+        raise ValueError('明确面部起点与依据。同风格优先用凛母版捏改，“从头制作”不等于指定空网格')
+    if not meaningful(item.get('角色主设')):
+        raise ValueError('请登记当前角色的原始主设图片路径')
+
+
+def check_sources(record, files):
+    item=record['开工选择']
+    sources=item.get('视图来源',{})
+    for role in ART_VIEWS:
+        if role not in files:
+            continue
+        source=sources.get(role)
+        if source not in ART_TYPES:
+            raise ValueError(f'{role} 缺独立来源。自描 SVG、转存的线稿和模型截图不能自行充当定稿依据')
+        if source=='授权生图' and item['补图方式']!='已授权生图':
+            raise ValueError(f'{role} 不能以未获授权的生图作为依据')
+        if source=='授权生图' and files[role]==files['角色主设']:
+            raise ValueError(f'{role} 补图不能替代原始主设')
+    inferred=[k for k in ART_VIEWS if k in files and sources[k]=='授权生图']
+    if inferred:
+        print('推断视图', '、'.join(inferred), '。对应量测只表示与补图的吻合，须另看原设。')
+
+
+def check_identity(root, record, excluded, pictures, files):
+    item=record['面部']
+    if not all(meaningful(item.get(k)) for k in IDENTITY_FIELDS[:3]):
+        raise ValueError('需另附角色主设与当前实拍的同屏对照、对原设的偏差和地标采集方法')
+    board=relative_file(root,item['主设同屏对照'])
+    files['主设同屏对照']=evidence(board,'主设同屏对照','image',excluded,pictures)
+    if files['主设同屏对照']==files['角色主设']:
+        raise ValueError('请把主设与实拍同屏，不能仅提供主设原件')
+    if record['开工选择']['面部起点']!='凛母版捏改':
+        return
+    if not meaningful(item.get('捏改回读')):
+        raise ValueError('凛母版捏改需要 face-base.json，手调后用 face-base --input 复测')
+    path=relative_file(root,item['捏改回读'])
+    report=read(path)
+    source=Path(__file__).resolve().parents[2]/'dream-blender-anime-head/assets/Rin_Face.blend'
+    if (report.get('schema')!='dream-face-base/1' or report.get('base_sha256')!=digest(source)
+            or report.get('model_sha256')!=files['面部工程']
+            or not 1e-5 <= report.get('relative_delta',0) < math.inf):
+        raise ValueError('母版、当前面部工程或造型变化与捏改记录不符')
+    for key in ('eyeBlinkLeft','eyeBlinkRight','jawOpen','mouthSmileLeft','mouthSmileRight'):
+        probe=report['controls'][key]
+        if not (1e-5 < probe['response'] < math.inf and 0 <= probe['reset'] < 1e-5):
+            raise ValueError(f'{key} 需重测表情与回零')
+    files['捏改回读']=digest(path)
+
+
 def pose_reference(root, record, excluded, pictures, files):
     item = record.get('A姿参考',{})
     if not all(meaningful(item.get(key)) for key in POSE_FIELDS):
@@ -156,6 +225,8 @@ def check_comparison(config, path, model_hash, part="hair", files=None):
             raise ValueError('阶段复核需要参考原图和模型实拍，不能只交蒙版')
         original = view['reference']['image']
         render = view['candidate']['source']['image']
+        if files and render==files.get('角色主设'):
+            raise ValueError('主设原图不能充当候选模型实拍')
         if original==render or render in renders or render in originals or original in renders:
             raise ValueError('模型实拍与参考必须独立，不可重复视角')
         originals.add(original)
@@ -226,7 +297,7 @@ def check_hair(root, record, phase, excluded, pictures, files):
 
 
 def template(folder, name):
-    data = {'角色': name}
+    data = {'角色': name, '开工选择':origin_template()}
     for index,label in enumerate(LABELS):
         if index==2:
             data['A姿参考'] = dict.fromkeys((*POSE_FIELDS,'穿戴A姿参考'),'')
@@ -235,6 +306,7 @@ def template(folder, name):
             data.update(hair_template())
         data[label] = dict.fromkeys((*DECISIONS[index],*FILES[index]), '')
     data['面部'].update(dict.fromkeys(('面部对照配置','面部量测报告','五官误差与返修','面部复查结论'),''))
+    data['面部'].update(dict.fromkeys(IDENTITY_FIELDS,''))
     for k in ('身体','穿戴'):
         data[k].update(dict.fromkeys(POSE_CHECKS,''))
     data['复审'].update(dict.fromkeys(ACTING,''))
@@ -316,12 +388,20 @@ def check(folder, through):
             raise ValueError(f'{stage} {label} 待补 ' + '、'.join(missing))
         if stage == 0 and standards and not any(Path(s).name in item['骨架依据'] for s in standards):
             raise ValueError('已有骨架候选。请引用文件名和适用条款，或说明排除依据 ' + ', '.join(standards[:5]))
+        if stage == 0:
+            check_start(record)
+            art=relative_file(folder.parent,record['开工选择']['角色主设'])
+            files['角色主设']=evidence(art,'角色主设','image',set(),set())
         if stage == 1:
             excluded = check_study(folder)
+            if files['角色主设'] in excluded:
+                raise ValueError('母版预览不是当前角色原设')
             if through!=1:
                 pose_reference(folder.parent,record,excluded,pictures,files)
             if through not in (1,"pose-ref"):
                 face_reference(folder.parent,record,excluded,pictures,files)
+            check_sources(record,files)
+            pictures.add(files['角色主设'])
         for role,kind in FILES[stage].items():
             path = relative_file(folder.parent,item[role])
             fingerprint = evidence(path,role,kind,excluded,pictures)
@@ -329,6 +409,7 @@ def check(folder, through):
                 raise ValueError('需要独立可编辑的面部与身体工程')
             files[role] = fingerprint
         if stage==2:
+            check_identity(folder.parent,record,excluded,pictures,files)
             face_comparison(folder.parent,item,files)
         if stage==3:
             check_pose(folder.parent,item,files,'身体工程','body')
@@ -347,10 +428,10 @@ def check(folder, through):
 def main(args):
     p = argparse.ArgumentParser(prog='dream.py stage', description=__doc__)
     if args==['--supplement']:
-        print(json.dumps({'A姿参考':dict.fromkeys((*POSE_FIELDS,'穿戴A姿参考'),''),
+        print(json.dumps({'开工选择':origin_template(),'A姿参考':dict.fromkeys((*POSE_FIELDS,'穿戴A姿参考'),''),
                           '身体':dict.fromkeys(POSE_CHECKS,''),'穿戴':dict.fromkeys(POSE_CHECKS,''),
                           '复审':dict.fromkeys(ACTING,''),'面部参考':dict.fromkeys(REF_FIELDS,''),
-                          '面部':dict.fromkeys(('面部对照配置','面部量测报告','五官误差与返修','面部复查结论'),''),
+                          '面部':dict.fromkeys((*IDENTITY_FIELDS,'面部对照配置','面部量测报告','五官误差与返修','面部复查结论'),''),
                           **hair_template()}, ensure_ascii=False,indent=2))
         return
     if args==['--hair-template']:
@@ -358,7 +439,7 @@ def main(args):
         return
     p.add_argument('--start',type=Path,required=True,help='prepare output directory')
     p.add_argument('--through',choices=[*map(str,range(7)),'pose-ref','face-ref',*HAIR_PHASES],required=True)
-    p.epilog='Use stage --supplement for the extra face and hair fields in older plans.'
+    p.epilog='Use stage --supplement for the additional planning and evidence fields in older plans.'
     a = p.parse_args(args)
     try:
         phase = int(a.through) if a.through.isdigit() else a.through
@@ -367,6 +448,8 @@ def main(args):
         p.error(f'证据不足或格式错误。{exc}')
     if phase==1:
         print('下一步先校准同角色 A-Pose 并执行 --through pose-ref，再完成面部正、侧、背三视图和 --through face-ref。无发中性脸量测用 dream.py compare。')
+    if phase=='face-ref' and read(a.start/'stages.json')['开工选择']['面部起点']=='凛母版捏改':
+        print('从 Rin_Face.blend 副本起步。用 dream.py face-base --help 查看捏改与回读方法。')
     if phase==3:
         print('下一步先读 hair/SKILL.md 和 references/card-fitting.md。优先评估 Tripo + HairMesh，先过 --through hair-sample，再过 --through hair。')
     print('已核对记录至',a.through,LABELS[phase] if type(phase)==int else phase,'。内容、审美、独立评审和实机状态须另核。')

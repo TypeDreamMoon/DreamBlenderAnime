@@ -15,6 +15,9 @@ p.add_argument('--skills', type=Path, default=ROOT/'skills')
 args = p.parse_args()
 skills = args.skills.resolve()
 tools = skills/'dream-blender-anime-character/tools'
+sys.path.insert(0,str(tools))
+from stages import check_identity
+
 source = skills/'dream-blender-anime-head/assets/Rin_Face.blend'
 
 
@@ -53,5 +56,27 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
     assert sha(candidate)==first['model_sha256']
     again = run(root/'reopen','--input',candidate)
     assert again['sliders']==first['sliders'] and again['relative_delta']==first['relative_delta']
+    # Exercise the production gate with a real candidate and a synthetic board.
+    board = root/'board.png'
+    board.write_bytes(b'\x89PNG\r\n\x1a\nfixture')
+    record = {'开工选择':{'面部起点':'凛母版捏改'},
+              '面部':{'主设同屏对照':board.name,'对原设的偏差':'留出侧面',
+                    '地标采集方法':'当前帧独立标记','捏改回读':'reopen/face-base.json'}}
+    def verify(checksum):
+        files={'面部工程':checksum,'角色主设':'separate'}
+        check_identity(root,record,set(),set(),files)
+        assert files['捏改回读']==sha(root/'reopen/face-base.json')
+    verify(sha(candidate))
+    for error in ('changed-model','no-report','no-board'):
+        if error=='no-report':
+            record['面部']['捏改回读']=''
+        if error=='no-board':
+            record['面部']['捏改回读']='reopen/face-base.json'
+            record['面部']['主设同屏对照']=''
+        try:
+            verify('changed' if error=='changed-model' else sha(candidate))
+        except ValueError:
+            continue
+        raise AssertionError(error)
     assert sha(source)==src_hash
 print('Face-base study, unchanged-copy refusal, no-overwrite and reopen passed')
