@@ -5,6 +5,8 @@ description: 为二次元三维角色准备原画、三视图、局部补图与�
 
 # 整理多视图参考
 
+缺关键视图且未约定补图时，先按[开工选择](../dream-blender-anime-character/references/origin.md)一次问清能否优先按原设生图。优先复用已确认的同角色资料。自描轮廓、程序补线和模型转面仅供分析，不能独立证明角色还原。
+
 新游戏人形默认先取得[同角色 A-Pose 全身基准](../dream-blender-anime-character/references/compare.md)，缺图时按授权先补。保留剧情图另验神态与动作，不能相互替代。
 
 新面部默认先完成[精确面部三视图](../dream-blender-anime-character/references/compare.md)，含无发正面、严格侧面和背面，斜侧另验。不能把五视图整张复用三次，需分离视角、校准标尺、核实同一身份和推断结构。

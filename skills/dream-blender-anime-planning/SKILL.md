@@ -5,6 +5,8 @@ description: 为 Blender 角色建立或续写 CHARACTER.md。跨会话、多套
 
 # 一名角色共用一份可接续的计划
 
+先按[开工选择](../dream-blender-anime-character/references/origin.md)记录主设、补图方式、答复范围和面部起点，分开记录补图贴合度与原设辨识。新工程不自动排除母版副本。
+
 首次制作完整游戏人形时，先看[游戏角色阶段](../dream-blender-anime-character/references/production.md)。计划写给接手者，stages.json 留下证据路径。由助手填写，避免让用户重复描述。没有查全项目标准时写“待核”，不要直接定为自建骨架或只做出镜片段。
 
 先读当前记录。新角色进入制作时用 [workflow.py](../dream-blender-anime-character/tools/workflow.py) 的 plan 命令初始化。已有其它格式可原地增补或链接，保留作者记录。只读评审不落盘。

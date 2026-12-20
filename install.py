@@ -181,8 +181,16 @@ BEFORE_COMPARE = {
     "dream-blender-anime-reference": "758f8b4896c80386c9ebf6598b21a75c24af9688835246582d4cd6631e9ffca9"
 }
 
+BEFORE_ORIGIN = {
+    "dream-blender-anime-brief": "acfcecf71d4e0811ea8e783be1c44213d1fc210e72f30332e9237811f780bc01",
+    "dream-blender-anime-character": "ff41a1e09e3365334c7e05930b6db96b32cbd169bd5894da2281cb3037e54c51",
+    "dream-blender-anime-head": "13197c7888287edf9a79c04dbe67ef35819747b3861f00c4403a41a890ebdd76",
+    "dream-blender-anime-planning": "28fc3cf89b97d4d9cb384d4681a7a471ed89fab77ebd659fcdada19cf1140782",
+    "dream-blender-anime-reference": "eb90697e3cbfc54fde30a1702a7619f774c882a3e8111b871733a08f0a5ae964"
+}
+
 def known(folder):
-    past = tuple(v.get(folder.name) for v in (V1, PREVIOUS, PREVIOUS_PATCH, V202, FLOW_BASE, POSE_BASE, FLEX_BASE, WARDROBE_BASE, PORTABLE_BASE, BEFORE_RETOPO, PREVIOUS_REFERENCE, BEFORE_BASES, BEFORE_PRODUCTION, BEFORE_COMPARE))
+    past = tuple(v.get(folder.name) for v in (V1, PREVIOUS, PREVIOUS_PATCH, V202, FLOW_BASE, POSE_BASE, FLEX_BASE, WARDROBE_BASE, PORTABLE_BASE, BEFORE_RETOPO, PREVIOUS_REFERENCE, BEFORE_BASES, BEFORE_PRODUCTION, BEFORE_COMPARE, BEFORE_ORIGIN))
     return past + tuple(BUNDLES.get(folder.name, ()))
 
 def fingerprint(p):
@@ -217,7 +225,7 @@ def install():
             raise SystemExit('missing wardrobe resource '+path)
     for path in ('character/tools/face_base.py', 'character/tools/compare.py', 'character/tools/stages.py', 'character/tools/prepare.py', 'character/tools/study_bases.py',
                  'lod/scripts/plan_strips.py', 'lod/references/strips.md', 'lod/references/review.md',
-                 'character/references/production.md', 'character/references/bases.md', 'character/tools/retopo.py', 'character/references/retopo.md',
+                 'character/references/origin.md', 'character/references/production.md', 'character/references/bases.md', 'character/tools/retopo.py', 'character/references/retopo.md',
                  'character/tools/inputs.py', 'character/references/providers.md',
                  'character/references/style.md', 'character/references/replay.md',
                  'hair/references/card-fitting.md', 'hair/references/production.md',

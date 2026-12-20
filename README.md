@@ -6,6 +6,15 @@
 
 ## 第一次制作游戏角色
 
+缺少关键视图且用户还没有选择时，助手会先问是否优先用原设生图补齐。已有图够用就直接使用。自描轮廓仅供分析，补图的像素重合率与角色原设的美术评价分开。见[补图与起点选择](skills/dream-blender-anime-character/references/origin.md)。
+
+“从头制作”允许在新工程里使用已授权的母版。同风格人形默认先试[凛的可编辑面部](skills/dream-blender-anime-character/references/bases.md)，再按目标原设重塑。项目已有专属模型时沿用。用户明确要求空网格、禁止复用或造型结构不兼容时另建。示例数值只演示命令。
+
+~~~text
+python dream.py face-base --out Hero/HeadTrial --set eye_height -0.2 --set face_width 0.15
+python dream.py face-base --input Hero/HeadTrial/Face.blend --out Hero/qa/head-final
+~~~
+
 > $dream-blender-anime-character 用项目现有资料制作这个游戏角色。
 
 完整游戏人形由助手先查项目约定、打开内置母版、实测控制器，写明可迁移的方法与需要重新设计的部分。先备齐同角色 A-Pose 与无发头部三视图，分别量测头脸、素体、发型与穿戴，再复核剧情镜头。助手负责保存证据与返修。已有角色、指定局部或仅评审时沿用原范围。
@@ -15,7 +24,7 @@ python dream.py prepare --project ProjectRoot --name Hero --out Hero/start
 python dream.py stage --start Hero/start --through 1
 ~~~
 
-两条命令之间要阅读项目原文与实拍，并填写 stages.json 前两项。设计资料和游戏工程可以分别传 --project。详见[制作阶段与专项验收](skills/dream-blender-anime-character/references/production.md)。prepare 会查找 Blender 5.2 或更新版本。没有兼容版本时保留规范候选，不能把缺失的母版实测记为完成。doctor 和 demo 只验证基础环境与起稿能力。
+两条命令之间要阅读项目原文与实拍，并填写 stages.json 的开工选择、项目与母版。设计资料和游戏工程可以分别传 --project。详见[制作阶段与专项验收](skills/dream-blender-anime-character/references/production.md)。prepare 会查找 Blender 5.2 或更新版本。没有兼容版本时保留规范候选，不能把缺失的母版实测记为完成。doctor 和 demo 只验证基础环境与起稿能力。
 
 ## 面部和发型独立对照
 
@@ -169,6 +178,7 @@ python dream.py motion --input take.blend --armature Rig --root root --clip Walk
 ```text
 python tests/inputs.py
 python tests/comparison.py
+python tests/face_base.py --blender "Blender 5.2 可执行文件的完整路径"
 python tests/production.py --blender "Blender 5.2 可执行文件的完整路径"
 python tests/smoke.py --blender "Blender可执行文件的完整路径" --out .tmp/verify
 python release.py --out dist/DreamBlenderAnime.zip
