@@ -1,6 +1,6 @@
 # Dream Blender Anime
 
-把角色制作拆成 25 个可组合的 Skill，共用一套本地 Blender 工具。拿到角色图跑全流程，用 `$dream-blender-anime-character`。已有素体只换衣服，用 `$dream-blender-anime-clothing`。
+把角色制作拆成 26 个可组合的 Skill，共用一套本地 Blender 工具。拿到角色图跑全流程，用 `$dream-blender-anime-character`。已有素体只换衣服，用 `$dream-blender-anime-clothing`。
 
 **一键能到哪一步**　脚本能生成可编辑的参数化静态初稿，保存后重新打开，输出四视图与检查报告。指定原画的比例解读、版型细化、穿插修正由助手使用 Skill 在项目副本里完成。脚本没有图像识别模型。成品还需要审美复核、UV 整理、绑定和动作测试。
 
@@ -49,6 +49,12 @@ python dream.py compare --profile Hero/look.json --model Hero/Look.blend --out H
 python dream.py compare --profile Hero/face.json --model Hero/Face.blend --out Hero/qa/face01
 python dream.py compare --profile Hero/hair.json --model Hero/Hair.blend --out Hero/qa/hair01
 ~~~
+
+## 先确定目标渲染管线
+
+- 开工先查实际渲染器、引擎分支和目标材质，再分配 UV、顶点色与方向数据。prepare 只读取项目声明。通用[材质](skills/dream-blender-anime-material/SKILL.md)分开固有色、独立控制遮罩和预览光影。以引擎为目标时，Blender 样片用于美术对照，最终光影在目标管线验收。
+- 使用 UE_Moon 与 MoonToon 的角色可单独调用 [dream-blender-anime-moon-toon](skills/dream-blender-anime-moon-toon/SKILL.md)。例如“请用 $dream-blender-anime-moon-toon 只做贴图和遮罩，核对面部 SDF、发梢和高光的数据通道，暂不进引擎。”可单独复制这一整个 Skill 目录。其他角色无需 MoonToon，套件不附引擎、插件或项目资产。
+- 专项里的 [check_maps.py](skills/dream-blender-anime-moon-toon/scripts/check_maps.py) 可用 --template 查看清单。离线 PNG 检查和 tests/moon_toon.py 使用现有 Pillow 环境。核对预览层、颜色空间、通道与文件后仍需单独验证真实导入和扫光。
 
 ## 换角色或换机器
 
@@ -160,6 +166,7 @@ python dream.py export --input output/sailor/character.blend --format glb --outf
 | 校形与外观 | [geometry](skills/dream-blender-anime-geometry/SKILL.md) · [uv](skills/dream-blender-anime-uv/SKILL.md) · [material](skills/dream-blender-anime-material/SKILL.md) | 分离几何、法线与贴图根因 |
 | 动态制作 | [weights](skills/dream-blender-anime-weights/SKILL.md) · [animation](skills/dream-blender-anime-animation/SKILL.md) · [secondary-motion](skills/dream-blender-anime-secondary-motion/SKILL.md) | 控制网和求值网权重、根运动、接地与次级骨摆动 |
 | 姿态与表演 | [correctives](skills/dream-blender-anime-correctives/SKILL.md) · [expression](skills/dream-blender-anime-expression/SKILL.md) | 关节截面与接触、表情联动和通道组合误差 |
+| 可选渲染管线 | [moon-toon](skills/dream-blender-anime-moon-toon/SKILL.md) | UE_Moon 角色材质输入与实机复核 |
 | 形变与交接 | [rig](skills/dream-blender-anime-rig/SKILL.md) · [ue](skills/dream-blender-anime-ue/SKILL.md) · [delivery](skills/dream-blender-anime-delivery/SKILL.md) | 动作实测、回导与可移植性说明 |
 
 所有名字以 `dream-blender-anime-` 开头。套件命令由 [character/tools](skills/dream-blender-anime-character/tools) 统一调度，修形与表情脚本也可从各自技能目录直接运行，安装时保留相邻目录关系。根目录的 dream.py 只是快捷入口。完整用法见 [工具手册](skills/dream-blender-anime-character/references/tools.md)。

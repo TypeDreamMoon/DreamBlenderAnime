@@ -233,8 +233,15 @@ BEFORE_REFINEMENT = {
     "dream-blender-anime-head": "5579dff325397242019a62bbc5494b0bd97c374a06a6d7fd8dc19b00e5b2b405"
 }
 
+BEFORE_MOON_TOON = {
+    "dream-blender-anime-character": "09dabfe1e22a8eb515466ca5c6fb86917804e9a5629590c01ab41318a0219eee",
+    "dream-blender-anime-material": "67fbbe11f51a6f0f2d2abbb14d8341aebec69d8a965f554679ecd2d7e39b296e",
+    "dream-blender-anime-ue": "efbbe0073c43d6a98ae13e125ffcde5d7e6eb4cc5d250c20afa425a2b1a450bc",
+    "dream-blender-anime-review": "3e6392da3f2439d6a3593e1d2006104a4140234cdc7ee69ff5c84f408d559d8e"
+}
+
 def known(folder):
-    past = tuple(v.get(folder.name) for v in (V1, PREVIOUS, PREVIOUS_PATCH, V202, FLOW_BASE, POSE_BASE, FLEX_BASE, WARDROBE_BASE, PORTABLE_BASE, BEFORE_RETOPO, PREVIOUS_REFERENCE, BEFORE_BASES, BEFORE_PRODUCTION, BEFORE_COMPARE, BEFORE_ORIGIN, BEFORE_FACE_REFINEMENT, BEFORE_TRIPO_HAIR, BEFORE_HAIR_PRESERVE, BEFORE_HAIR_FIT, BEFORE_CONTINUOUS_RIBBONS, BEFORE_GUIDE_CURVES, BEFORE_CARDS_FIRST, BEFORE_REFINEMENT))
+    past = tuple(v.get(folder.name) for v in (V1, PREVIOUS, PREVIOUS_PATCH, V202, FLOW_BASE, POSE_BASE, FLEX_BASE, WARDROBE_BASE, PORTABLE_BASE, BEFORE_RETOPO, PREVIOUS_REFERENCE, BEFORE_BASES, BEFORE_PRODUCTION, BEFORE_COMPARE, BEFORE_ORIGIN, BEFORE_FACE_REFINEMENT, BEFORE_TRIPO_HAIR, BEFORE_HAIR_PRESERVE, BEFORE_HAIR_FIT, BEFORE_CONTINUOUS_RIBBONS, BEFORE_GUIDE_CURVES, BEFORE_CARDS_FIRST, BEFORE_REFINEMENT, BEFORE_MOON_TOON))
     return past + tuple(BUNDLES.get(folder.name, ()))
 
 def fingerprint(p):
@@ -256,7 +263,7 @@ def install():
     a=parser.parse_args()
     dest=a.dest.expanduser().resolve()
     srcs=sorted((ROOT/'skills').glob('dream-blender-anime-*'))
-    if len(srcs)!=25 or any(not (p/'SKILL.md').is_file() for p in srcs):
+    if len(srcs)!=26 or any(not (p/'SKILL.md').is_file() for p in srcs):
         raise SystemExit('incomplete bundle')
     for name in BASE_ASSETS:
         read_base(name, ROOT)
@@ -267,7 +274,9 @@ def install():
                  'clothing/references/motion.md', 'ue/references/wardrobe.md'):
         if not (ROOT/'skills'/('dream-blender-anime-'+path)).is_file():
             raise SystemExit('missing wardrobe resource '+path)
-    for path in ('character/tools/hair_guides.py','character/tools/hair_ribbons.py','character/tools/hair_lining.py',
+    for path in ('character/tools/hair_guides.py','moon-toon/scripts/check_maps.py',
+                 'moon-toon/references/inputs.md', 'moon-toon/references/engine.md',
+                 'moon-toon/agents/openai.yaml', 'character/tools/hair_ribbons.py','character/tools/hair_lining.py',
                  'character/tools/hair_fit.py','character/tools/hair_fit_reader.py','character/tools/hair_strips.py',
                  'character/tools/hair_preserve.py', 'character/tools/hair_rays.py', 'character/tools/hair_depth_page.py',
                  'character/tools/hair_pipeline.py', 'character/tools/hair_sections.py', 'character/tools/face_adjust.py', 'character/tools/face_base.py', 'character/tools/compare.py', 'character/tools/stages.py', 'character/tools/prepare.py', 'character/tools/study_bases.py',
