@@ -32,3 +32,12 @@
 ### 发梢和描边
 
 核对 UV 岛边距和接缝。每个发梢三角形的所有顶点都应在真实采样后达到阈值，避免重画时误推单个顶点。可用二值遮罩加底色透明度，或用梢端渐变加 Root / End Opacity，按实例选一种清楚的透明度来源。按各自材质槽保留主体、重画和描边所需参数。遮罩全黑可能表示有意禁用，需标注。图像统计不能证明顶点采样正确。
+
+## 检查贴图文件
+
+用 check_maps.py --template 生成示例文本。保留本次实际使用的行。未证实的参数、着色开关、贴图和回读计划写在 pending，避免猜测。已知只用于 Blender 展示的图在 preview_only 列相对文件路径，工具按文件摘要排除同内容副本。清单和文件放同一目录或其子目录，用正斜线。不要把调试截图列作贴图。
+
+- profile 取 MoonToon-Substrate 表示核对本手册对应的采样约定。确认其他版本读法不同时用 custom 并在 evidence 指明插件版本、父材质和差异依据。此时跳过内置参数、sRGB 和 UV0 规则，保留文件与通道检查。
+- maps 逐项写 slot、file、parameter、kind、channel、uv、uv_index、srgb。slot 包含网格和材质槽标识，uv 是源层名，uv_index 是零起始导出序号，srgb 是接收端预期的布尔值。可附 source、switch、compression、mip、meaning 等说明，按需用 sha256 锁定版本。若需记录同一打包图的多个作用，每个实用通道独立一行。
+- base 对应 Base Color Map，color 供其他颜色输入，normal 用于法线。三类都读 RGB 或 RGBA。face_sdf 对应 Face SDF Map，可用单通道或已配置的 RG 平均方案。sdf360、data、global、hair_tip、hair_highlight 各选 R/G/B/A 之一。灰度 PNG 用 R。hair_tip 填实际 threshold，工具统计达到阈值的源纹素占比。global 映射 Global Mask Map、Global Mask Map 2 或 Global Mask Map 3，具体作用和开关另记。
+- 支持单帧 8 位灰度、灰度加 Alpha、RGB、RGBA 和 16 位灰度 PNG。16 位多通道、EXR、数组等另用保精度的工具核对，不为过检降低资产精度。输出为源通道数值与灰度图，不包含引擎采样解码。退出码 0 表示检查项未发现错误，仍需查 warnings 与 pending。1 表示贴图或绑定错误，2 表示清单、环境或执行错误。不要用源像素统计推断模型真实覆盖率。

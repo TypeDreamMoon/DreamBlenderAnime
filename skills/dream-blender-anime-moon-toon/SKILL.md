@@ -14,6 +14,18 @@ description: 为采用 UE_Moon 与 MoonToon 的风格化角色准备可迁移底
 3. **查真实传递。** 每个材质槽记录源文件、实际导出文件、用途、参数与开关、UV 名和零起始序号、通道语义、导入 sRGB、压缩与采样意图。颜色和数值遮罩用实际采样器判定。核对头部朝向、发流、描边数据有无争用。发梢独立采样，头发高光的独立图与共享图路径要分别检查。
 4. **给能看懂的证据。** 同一角色给无光底色、逐通道灰度、UV 接缝局部、目标距离和留出角度。重建后核对发片与图集槽位。已获准导出时在实际交换文件上回读，不用 Blender 数据层名称代替导出通道。分开列出已核对、需重做、依赖目标实例或实机的项目。
 
+## 离线检查工具
+
+从本 Skill 目录运行 [check_maps.py](scripts/check_maps.py)。先用 --template 查看示例，按[清单说明](references/inputs.md#检查贴图文件)把确认过的绑定另存为 UTF-8 JSON。检查 PNG 需要现有 Python 与 Pillow，缺包先说明，未经授权不安装。手工核对和整理源图可独立进行。
+
+~~~text
+python scripts/check_maps.py --template
+python scripts/check_maps.py --manifest Hero/maps.json
+python scripts/check_maps.py --manifest Hero/maps.json --out Hero/Checks01
+~~~
+
+省略 --out 时仅读输入，指定时只写新目录。检查声明和贴图文件，不能推断画面是否烘入光照或自动获知 UE 的真实实例。已有静置投影和固定高光样片应显式列为 preview_only。
+
 ## 进入引擎后
 
 按[引擎对照](references/engine.md)先比对导入数据和无光底色，再逐项开启面部阴影、发影、高光、描边和后处理。保留相机、曝光、灯位与参数差异。没有在目标工程实际运行时，明确写“仅离线准备，MoonToon 实机未验”。不把插件存在、材质编译或 Blender 样片当作角色最终效果。
