@@ -44,7 +44,7 @@
 
 ## 3 · 完整身体先于成衣精修
 
-按[身体](../../dream-blender-anime-body/SKILL.md)与[回路验收](retopo.md)制作独立的中性、可编辑身体。检查颈口到足底的连续结构，肩、肘、腕、手指根、髋、膝、踝和足部不能靠衣服遮住问题。手足按设计实际结构处理。用合适的中性灰模或贴身训练服展示。把头合回去，在同一尺度看远景，核实净高、含发顶高、肩宽、头身比与脚底。保持颈缘整圈对应。
+按[身体](../../dream-blender-anime-body/SKILL.md)与[回路验收](retopo.md)制作独立的中性、可编辑身体。检查颈口到足底的连续结构，肩、肘、腕、手指根、髋、膝、踝和足部不能靠衣服遮住问题。手足按设计实际结构处理。用合适的中性灰模或贴身训练服展示。把头合回去，在同一尺度看远景，核实净高、含发顶高、肩宽、头身比与脚底。保持颈缘整圈对应。检查[颏下和前颈](../../dream-blender-anime-head/references/shape.md#头颈红线与截面)的正中截面和低机位灰模，尤其注意正面轮廓贴合但侧面转折过早的情况。
 
 对“素体全身”使用 [A 姿量测](compare.md)，part 为 body。检查头身、肩宽、肘腕落点、双腿轴线和脚底。先修姿势与相机，再修结构。对照图中确实看不见的部分标为推断。
 
@@ -53,6 +53,12 @@
 ## 发型小样与全头 · hair-sample、hair
 
 在衣装精修前按[发型独立验收](../../dream-blender-anime-hair/references/production.md)实际执行 Tripo 与 HairMesh 选型、小样试拟合、全头复看和[同机位量测](compare.md)。先用 --through hair-route 核对用户选择。若为 Tripo+HairMesh，先读[完整步骤与扣点确认](../../dream-blender-anime-hair/references/tripo.md)。依次完成 H0 至 H9，新云任务提交前分别跑 --before H1、H2、H4。H4 之前必须通过[高模保形复查](../../dream-blender-anime-hair/references/preserve.md)，有局部丢层先做 H3.1。每步先讲清外发范围与费用并等答复。H5 后按[开放发片流程](../../dream-blender-anime-hair/references/card-fitting.md#先做开放发片再转原生)用高模和截面拟合局部，冻结通过的小样控制网，分层铺全头后再转换。分别检查高模保形、原生转换和原设观感。hair-sample 包括 H0 至 H6，hair 包括 H0 至 H9。仅用一次头像生成加程序排发片不算完成。旧记录用 python dream.py stage --supplement 打印新增字段，逐项合并，保留历史。固定原设无发需注明依据。单独发型任务用 --hair-only 复核当前路线，不能据此宣称整角通过。
+
+### 发型精修与头颈复查
+
+- 同一相机下先看灰模、逐片染色，再看正常材质。按[疏密与走向](../../dream-blender-anime-hair/references/shape.md#发束的疏密和走向)检查宽面、细束聚集与分界消失处。过于规整时先判断重复来自几何、遮挡或贴图，再局部调整。
+- “逐束分色”保留跨版本稳定片名与颜色。发现穿插时按[可见交线](../../dream-blender-anime-hair/references/checks.md#逐发片染色与可见交线)定位具体片对，区分真实交叉与必要搭接。把剩余可见问题、保形退步和判断依据写入“发量分层与遮挡”。只检出单片无自交不足以确认片间安全。
+- 扎点处的[发饰独立建模](../../dream-blender-anime-accessories/SKILL.md#独立发饰)。纯发和装配分别对照。颈部精修先排除发尾、衣领和内衬遮挡。改后还原装配，回看头身接缝、发饰接触、左右转头、俯仰及复位。沿用用户已经认可的五官与主束，交代实际动过哪些区域。
 
 ## 4 · 穿戴后重新检查身份
 

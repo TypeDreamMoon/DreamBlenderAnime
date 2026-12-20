@@ -1,4 +1,4 @@
 interface:
   display_name: "Dream · 制作与校验头模"
-  short_description: "在 Blender 中制作与校验头模，按参考逐步检查模型与实际交付范围"
+  short_description: "对照三视图精修五官和头颈，按标注、颏下截面及低机位检查衔接"
   default_prompt: "请用 $dream-blender-anime-head 按主设制作头模，缺图先问能否生图，优先试捏适用的母版副本，给出原设同屏对照和表情复核结果。"
