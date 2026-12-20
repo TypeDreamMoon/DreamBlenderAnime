@@ -35,6 +35,8 @@ python dream.py stage --start Hero/start --through 1
 
 选择 [Tripo + HairMesh 完整流程](skills/dream-blender-anime-hair/references/tripo.md)时，先用独立发型多视图生成、等比试戴和 Smart P2 简化。本地修拓扑后用修复版重新精细拆件，整理发流，从真实截面试拟合并铺全头，再转原生和微调。助手在生成、简化、拆件以及其他可能扣点的操作前逐项确认。工具只做本地记录与检查，均不自动上传或扣点。单独发型用 stage --hair-only，截面工具见 [hair-sections](skills/dream-blender-anime-hair/references/card-fitting.md)。
 
+H3 修复后用 [hair-preserve](skills/dream-blender-anime-hair/references/preserve.md) 比较实际的高模、简化版与修复版。打开本地交互热图检查六个机位和同一高度的外层截面。局部塌陷、凸起或发束丢失先返修，更新报告后再核对 H4 上传授权。
+
 [参考量测工具](skills/dream-blender-anime-character/references/compare.md)使用 Python 的 NumPy 与 Pillow，SciPy 可选。助手准备同机位原图、实拍、可见部件蒙版和地标，按视角给出轮廓重合率、边界误差、五官偏移和局部退步。在工具包根目录运行以下命令。
 
 ~~~text

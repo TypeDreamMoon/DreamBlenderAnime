@@ -16,6 +16,8 @@
 
 [compare](compare.md) 量轮廓重合率、双向边界距离、局部和独立地标，输出 HTML 对照与 JSON。面部默认按正侧背分别检查，发型需标局部。已有 contour 仍可用于单条边的定向复查。
 
+[hair-preserve](../../dream-blender-anime-hair/references/preserve.md) 读取纯发高模和候选，测六视角可见深度、局部截面和双向表面距离。超差返回 3 并保留热图，先做 H3.1 返修，再重新检查。
+
 [hair-sections](../../dream-blender-anime-hair/references/card-fitting.md) 读取面域拆件与发流编号，按世界毫米截取带来源的分区横截面。选 Tripo+HairMesh 时按[H0 至 H9](../../dream-blender-anime-hair/references/tripo.md)完整验证。stage --before 仅核对本地授权记录，无云端操作。
 
 ## 输入契约
