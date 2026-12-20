@@ -79,6 +79,23 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
     if args.addon:
         assert report['native_sha256']==digest(root/'full/Hair.hairmesh')
         assert report['surface_sha256']==digest(root/'full/surface.obj') and report['native_triangles']>0
+    # One deliberately drawn arc across many stations stays one sheet.
+    guide={'name':'Fringe','group':'Bangs','rails':5,'outward':[0,1,0],
+           'sections':[[-18,1,29,3,0,0,1],[-16,1,13,5,0,0,1],
+                       [-18,1,-8,5,0,0,1],[-20,1,-28,.5,0,0,.1]]}
+    specfile=root/'guides.json'
+    specfile.write_text(json.dumps({'guides':[guide]}),encoding='utf8')
+    guided=run('guided','--guides',specfile,*flags)
+    assert set(guided['panels'])=={'Fringe'} and guided['mode']=='guided'
+    v=np.load(root/'guided/panels.npz')['Fringe']
+    assert np.allclose(v[[0,-1],2,:],np.array(guide['sections'])[[0,-1],:3])
+    assert np.all(np.diff(v[:,2,2])<0) and guided['not_sampled']==[1]
+    run('ambiguous','--guides',specfile,'--only',0,ok=False)
+    specfile.write_text(json.dumps({'guides':[guide,guide]}),encoding='utf8')
+    run('duplicate','--guides',specfile,ok=False)
+    guide['sections'][1][3]=0
+    specfile.write_text(json.dumps({'guides':[guide]}),encoding='utf8')
+    run('collapsed','--guides',specfile,ok=False)
     run('full',ok=False)
     run('negative','--pitch-mm',-1,ok=False)
     run('unknown','--only',9,ok=False)

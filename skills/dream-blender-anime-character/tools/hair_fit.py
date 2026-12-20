@@ -140,7 +140,7 @@ def audit_walls(samples):
 
 def run(args,binary):
     from hair_strips import Reference,fit,norm,load
-    if args.mode=='ribbons':
+    if args.mode in ('ribbons','guided'):
         from hair_ribbons import fit,join_sections,repair,neighbours
     opts={k:getattr(args,k) for k in DEFAULTS}
     validate(opts)
@@ -168,6 +168,13 @@ def run(args,binary):
                 origin_mm=origin.tolist(),offset_mm=offset.tolist(),step_mm=args.step_mm,
                 flows={},panels={},frozen=[],unresolved=[])
     grids={};mapping={}
+    if args.guides:
+        from hair_guides import design
+        sha=digest(args.guides)
+        grids,mapping=design(read(args.guides),origin,opts,high,Reference(xyz,t),flow,part,faces,report)
+        if digest(args.guides)!=sha:
+            raise RuntimeError('guides changed during fitting')
+        report['guide_sha256']=sha
     if args.freeze:
         old=read(args.freeze/'fit.json')
         if old.get('mode','classic')!=args.mode:
@@ -196,7 +203,8 @@ def run(args,binary):
                 for name in info['names']:
                     grids[name]=saved[name]
                     report['panels'][name]=old['panels'][name]
-    for key in sorted(wanted):
+    trace_ids=() if args.guides else sorted(wanted)
+    for key in trace_ids:
         tag=str(key)
         if tag in mapping:
             continue
@@ -235,8 +243,8 @@ def run(args,binary):
             faces=len(np.unique(faces[sel])),parts=np.unique(part[sel]).tolist())
     if not grids:
         raise ValueError('no valid strips. Check scale, flow direction and minimum length')
-    if args.mode=='ribbons':
-        if not args.no_join:
+    if args.mode in ('ribbons','guided'):
+        if report['joins_enabled']:
             join_sections(grids,report,mapping,neighbours(t,flow))
         if args.head:
             from hair_lining import lining
@@ -250,7 +258,11 @@ def run(args,binary):
             report['lining_count']=args.lining_count
             report['coverage']=[]
             for i,g in lining(head,hi,origin,args.lining_count):
+                if args.guides and i>=args.lining_count:
+                    continue  # the artist owns every visible crest
                 name=f'Inner{i:03d}'
+                if name in grids:
+                    raise ValueError('reserved inner layer name: '+name)
                 grids[name]=g
                 report['coverage'].append(name)
                 report['panels'][name]=dict(group='Flow Lining',flip=False,shape=list(g.shape[:2]),
@@ -288,7 +300,7 @@ def run(args,binary):
     report['status']=('rework' if report['unresolved'] or report.get('wall_stats',{}).get('both')
                       else 'inspect' if args.addon else 'controls-only')
     write('fit.json',report)
-    print(len(mapping),'of',len(wanted),'flows,',len(grids),'panels,',len(spec['points_mm']),
+    print(len(mapping),'of',len(wanted),'source flows sampled,',len(grids),'panels,',len(spec['points_mm']),
           'anchors. Review split ends, seam coverage, occlusion and source distances.')
     if report['unresolved']:
         print('unresolved:',report['unresolved'])
@@ -316,6 +328,7 @@ def main(args,binary):
     p.add_argument('--no-join',action='store_true',help='keep nearby wide ends separate')
     p.add_argument('--head',type=Path,help='registered closed scalp reference NPZ (xyz, tri), in local mm')
     p.add_argument('--lining-count',type=int,default=20,help='angular divisions for fitted inner and crown leaves')
+    p.add_argument('--guides',type=Path,help='design full root-to-tip ribbons from measured cross sections (JSON)')
     p.add_argument('--only',nargs='+',type=int,help='fit these flow IDs only')
     p.add_argument('--hints',type=Path,help='per-flow axis, root, tip, group or local settings')
     p.add_argument('--freeze',type=Path,help='reuse control grids of a previous trial')
@@ -323,7 +336,11 @@ def main(args,binary):
     for key,v in DEFAULTS.items():
         p.add_argument('--'+key.replace('_','-'),type=type(v),default=v,help=f'default {v}')
     a=p.parse_args(args)
-    if a.head and (a.mode!='ribbons' or not 6<=a.lining_count<=64):
+    if a.guides:
+        if a.mode!='ribbons' or a.only or a.freeze or a.hints or a.keep:
+            p.error('supply the whole guide design separately from automatic tracing, freezing or hints')
+        a.mode='guided'
+    if a.head and (a.mode not in ('ribbons','guided') or not 6<=a.lining_count<=64):
         p.error('head coverage requires ribbons and 6..64 angular divisions')
     if a.out.exists() or a.out.is_symlink() or (a.keep and not a.freeze):
         p.error('choose a new directory and use --keep only with --freeze')
