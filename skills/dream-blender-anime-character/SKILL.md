@@ -21,7 +21,7 @@ description: 使用 Blender 从设定图制作或接续风格化角色，覆盖�
 
 **发现脸部异常就回到局部修形。** 正面逐侧核对眼睑和颊颏曲线，侧面核对鼻唇颏。必要时直接对照参考图[调顶点或环线](../dream-blender-anime-head/references/shape.md)，可用 face-adjust 创建独立形态键。该圆的地方要顺，原设刻意的转折要留。未解决的硬折、凹沟或眼型偏差写“返修”，不凭整头重合率放行。最终交付工程重测中性脸。
 
-**新发型先问用户是否用 [Tripo + HairMesh](../dream-blender-anime-hair/references/production.md)。** 路线未定时，开工就问，可与补图同轮分题。只同意生图、要求自动制作或插件未启用，都不能代选本地发片。等答复期间继续独立的头身工作。已有明确选择、只修现有发型或原设无发时不重复问。选定后先读[完整 H0 至 H9](../dream-blender-anime-hair/references/tripo.md)。独立多视图生成、Smart P2 简化、修复后重新精细拆件分别在提交前主动问积分和上传授权。按真实发流截面拟合小样与全头，再转原生精修。发量、结构或遮挡没过关，不能只修露空就转服装验收。
+**新发型先问用户是否用 [Tripo + HairMesh](../dream-blender-anime-hair/references/production.md)。** 路线未定时，开工就问，可与补图同轮分题。只同意生图、要求自动制作或插件未启用，都不能代选本地发片。等答复期间继续独立的头身工作。已有明确选择、只修现有发型或原设无发时不重复问。选定后先读[完整 H0 至 H9](../dream-blender-anime-hair/references/tripo.md)。独立多视图生成、Smart P2 简化、修复后重新精细拆件分别在提交前主动问积分和上传授权。按[开放发片流程](../dream-blender-anime-hair/references/card-fitting.md#先做开放发片再转原生)先拟合普通薄片小样，锁住形状后分层铺全头，再转原生。自动直出只作辅助。发量、结构或遮挡没过关，不能只修露空就转服装验收。
 
 - 用户只要求讨论、看参考或只读审查时不运行制作命令。只做某一部件、已有角色续改、明确的静态小样或特殊非人结构，按实际范围检查，保留认可内容。现场编辑先核对操作权。主设、已有有效工程与用户最新要求优先。没有要求用户逐步批准时，自己完成复查和返修。
 - **新游戏人形开工前**完整读[制作阶段](references/production.md)和[母版说明](references/bases.md)。先看用户原图与项目规则，在新角色目录创建[计划](../dream-blender-anime-planning/SKILL.md)。紧接着执行下列命令。将 Hero、项目根和角色名换成真实值，项目文档与引擎工程分离时重复 --project。安装后用[入口的实际路径](tools/dream.py)。只运行 doctor、读标题或浏览示例不算完成开工。

@@ -18,7 +18,7 @@
 
 [hair-preserve](../../dream-blender-anime-hair/references/preserve.md) 读取纯发高模和候选，测六视角可见深度、局部截面和双向表面距离。超差返回 3 并保留热图，先做 H3.1 返修，再重新检查。
 
-[hair-fit](../../dream-blender-anime-hair/references/fit.md) 将 H5 的真实分区与 H1 高模拟合成可编辑导线。原生转换可选，生成后独立复查表面和翻折。H6 直出与 H9 交付分别保存。
+[hair-fit](../../dream-blender-anime-hair/references/fit.md) 可从 H5 和 H1 生成试稿，原生直出用于对比。制作时按[开放发片流程](../../dream-blender-anime-hair/references/card-fitting.md#先做开放发片再转原生)锁住小样并铺全头后再转原生。
 
 [hair-sections](../../dream-blender-anime-hair/references/card-fitting.md) 读取面域拆件与发流编号，按世界毫米截取带来源的分区横截面。选 Tripo+HairMesh 时按[H0 至 H9](../../dream-blender-anime-hair/references/tripo.md)完整验证。stage --before 仅核对本地授权记录，无云端操作。
 
