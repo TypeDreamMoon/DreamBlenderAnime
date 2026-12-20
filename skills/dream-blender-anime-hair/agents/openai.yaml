@@ -1,4 +1,4 @@
 interface:
   display_name: "Dream · 分层制作发型"
-  short_description: "优先评估 Tripo 参考与 HairMesh 拟合，分小样和全头量测角色发型"
-  default_prompt: "请用 $dream-blender-anime-hair 按原设评估 Tripo 与 HairMesh，先做发片小样，再分层制作全头并交付误差对照和多视图。"
+  short_description: "Tripo 多视图、P2 简化与精细拆件，按发流截面拟合至 HairMesh"
+  default_prompt: "请用 $dream-blender-anime-hair 按原设做头发，先问是否走 Tripo + HairMesh 完整流程，耗点前逐项确认，按真实发束拟合并给出多视图对照。"

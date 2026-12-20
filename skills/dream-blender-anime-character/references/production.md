@@ -52,7 +52,7 @@
 
 ## 发型小样与全头 · hair-sample、hair
 
-在衣装精修前按[发型独立验收](../../dream-blender-anime-hair/references/production.md)实际执行 Tripo 与 HairMesh 选型、小样试拟合、全头复看和[同机位量测](compare.md)。先用 --through hair-route 核对用户选择，再执行 --through hair-sample 和 --through hair。旧记录用 python dream.py stage --supplement 打印新增字段，逐项合并，保留历史。固定原设无发需注明依据。单独头发任务按相同步骤检查，不强求重走整角前置阶段。
+在衣装精修前按[发型独立验收](../../dream-blender-anime-hair/references/production.md)实际执行 Tripo 与 HairMesh 选型、小样试拟合、全头复看和[同机位量测](compare.md)。先用 --through hair-route 核对用户选择。若为 Tripo+HairMesh，先读[完整步骤与扣点确认](../../dream-blender-anime-hair/references/tripo.md)。依次完成 H0 至 H9，新云任务提交前分别跑 --before H1、H2、H4。每步先讲清外发范围与费用并等答复。hair-sample 包括 H0 至 H6，hair 包括 H0 至 H9。仅用一次头像生成加程序排发片不算完成。旧记录用 python dream.py stage --supplement 打印新增字段，逐项合并，保留历史。固定原设无发需注明依据。单独发型任务用 --hair-only 复核当前路线，不能据此宣称整角通过。
 
 ## 4 · 穿戴后重新检查身份
 

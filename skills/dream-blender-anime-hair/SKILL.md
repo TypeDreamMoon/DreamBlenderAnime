@@ -1,13 +1,13 @@
 ---
 name: dream-blender-anime-hair
-description: 在 Blender 里，按原画和已有头模制作、精修或验收二次元游戏发型。适用于 Tripo 等参考网格的发片拟合、HairMesh 原生曲线与整束贝塞尔、刘海和鬓角、Hair Intakes 浅拱、发流贴图、穿插排查与多视图对照。单独改五官、画普通头像或制作写实毛发时无需加载。
+description: 在 Blender 里，按原画和已有头模制作、精修或验收二次元游戏发型。适用于 Tripo 多视图生成、Smart P2 四边面简化、修复后精细拆件、发流重组、截面与发片拟合、HairMesh 原生曲线与整束贝塞尔、刘海和鬓角、Hair Intakes 浅拱、发流贴图、穿插排查与多视图对照。单独改五官、画普通头像或制作写实毛发时无需加载。
 ---
 
 # 二次元角色发型
 
-**新做发型且路线未定时，先问“这次要用 Tripo 做发型体块，再用 HairMesh 拟合成能逐束调的发片吗？”** 已指定路线直接沿用。只准补图或暂缺插件不能默认走本地。未答复先做独立工作，保留路线待选。
+**新做发型且路线未定时，先问“这次用 Tripo 多视图、P2 简化和修复后拆件，再逐束拟合到 HairMesh 吗？可能扣点的步骤我会提前问。”** 已指定路线直接沿用。只准补图或暂缺插件不能默认走本地。未答复先做独立工作，保留路线待选。
 
-先完整读[独立验收](references/production.md)和[发片拟合](references/card-fitting.md)。优先评估 Tripo 参考网格 → 等比试戴与分区 → 小样截面拟合 → HairMesh 原生可编辑曲面 → 全头分层。缺工具时主动说明影响和安装选项，外发与付费另核对。不要等用户再次提醒。局部通过后才展开全头，交付前做[精确对照](../dream-blender-anime-character/references/compare.md)与独立转面复审。
+先完整读[独立验收](references/production.md)和[发片拟合](references/card-fitting.md)。选了 Tripo + HairMesh 就先读[凛的完整流程 H0 至 H9](references/tripo.md)。独立多视图 → 高模等比试戴 → Smart P2 → 本地修复 → 用修复版重新精细拆件 → 重组发流 → 截面试拟合 → 全头发片 → 转原生 → 美术微调。**生成、P2、重新拆件及其他可能耗点的操作，逐项先问，等用户同意再做。** 禁止只生成一次体块就直接用预设曲线铺全头。缺工具时主动说明影响和安装选项，外发与付费另核对。不要等用户再次提醒。局部通过后才展开全头，交付前做[精确对照](../dream-blender-anime-character/references/compare.md)与独立转面复审。
 
 整角新设按[穿戴验收](../dream-blender-anime-character/references/production.md)先保角色识别特征。短发也要查侧面体积和后脑下缘。整圈重复扫掠造成厚管、发尾齐齿或发际硬边时，先试一组薄边主片和错层负形，用斜前与俯视对照再铺开。
 
