@@ -117,6 +117,27 @@ def export_mesh(path,samples,offset):
     return triangles
 
 
+def audit_walls(samples):
+    """Both diagonals can be invalid even when the control rails look smooth."""
+    import numpy as np
+    result={}
+    def bad(a,b,c,d):
+        n=np.cross(b-a,c-a)
+        m=np.cross(c-a,d-a)
+        return np.einsum('ij,ij->i',n,m)<=0
+    for name,band in samples.items():
+        q=np.asarray(band,float).reshape(-1,2,3)
+        a,b,c,d=q[:-1,0],q[:-1,1],q[1:,1],q[1:,0]
+        first,second=bad(a,b,c,d),bad(b,c,d,a)
+        wall=dict(cells=len(a),both=np.flatnonzero(first&second).tolist(),
+                  either=np.flatnonzero(first|second).tolist())
+        result[name]=wall
+    return dict(cells=sum(w['cells'] for w in result.values()),
+                both=sum(len(w['both']) for w in result.values()),
+                either=sum(len(w['either']) for w in result.values()),
+                flagged={k:v for k,v in result.items() if v['either']})
+
+
 def run(args,binary):
     from hair_strips import Reference,fit,norm
     opts={k:getattr(args,k) for k in DEFAULTS}
@@ -134,7 +155,10 @@ def run(args,binary):
         raise ValueError('unknown flow in --only or --hints')
     origin=vec(args.origin_mm) if args.origin_mm else (xyz.min(0)+xyz.max(0))/2
     high=Reference(hi,tri)
-    d=high.tree.query(xyz)[0]
+    from hair_strips import closest
+    probe=xyz[::max(1,len(xyz)//1024)]
+    ids=high.tree.query(probe,k=list(range(1,min(len(tri),12)+1)))[1]
+    d=closest(probe,hi[tri[ids]])[1].min(axis=1)
     if np.median(d)>max(2*opts['capture_mm'],.06*norm(np.ptp(xyz,axis=0))):
         raise ValueError('H1 and H5 appear misregistered. Check units, pivot and rotation')
     report=dict(schema='dream-hair-fit/1',sources=hashes,frame=frame,options=opts,hints=overrides,
@@ -171,6 +195,8 @@ def run(args,binary):
         for k in ('root','tip','axis'):
             if k in hint:
                 vec(hint[k])
+        if 'axis' in hint and ('tip' in hint or 'root' in hint):
+            raise ValueError('choose a fixed axis or root/tip guidance')
         group=hint.get('group','Flow '+tag)
         if not isinstance(group,str) or not group.strip():
             raise ValueError('name the group')
@@ -218,11 +244,19 @@ def run(args,binary):
         report['native_triangles']=export_mesh(out/'surface.obj',samples,offset)
         report['surface_sha256']=digest(out/'surface.obj')
         report['native_sha256']=digest(dest)
+        audit=audit_walls(samples)
+        report['wall_stats']={k:audit[k] for k in ('cells','both','either')}
+        write('wall-audit.json',audit)
+        print(f"Native quads {audit['cells']} | both diagonals suspect {audit['both']} | either {audit['either']}")
+    report['status']=('rework' if report['unresolved'] or report.get('wall_stats',{}).get('both')
+                      else 'inspect' if args.addon else 'controls-only')
     write('fit.json',report)
     print(len(mapping),'of',len(wanted),'flows,',len(grids),'panels,',len(spec['points_mm']),
           'anchors. Review split ends, seam coverage, occlusion and source distances.')
     if report['unresolved']:
         print('unresolved:',report['unresolved'])
+    if report['status']=='rework':
+        print('REWORK: inspect the marked branch rows and both diagonals before continuing.')
         raise SystemExit(3)
 
 

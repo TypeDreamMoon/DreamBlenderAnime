@@ -16,10 +16,15 @@ tools=args.skills.resolve()/'dream-blender-anime-character/tools'
 sys.path.insert(0,str(tools))
 from hair_strips import closest
 from inputs import digest
+from hair_fit import audit_walls
 
 tri=np.array([[[[0.,0,0],[2,0,0],[0,2,0]]]])
 assert np.allclose(closest(np.array([[.2,.3,4]]),tri)[0],[[[.2,.3,0]]])
 assert np.allclose(closest(np.array([[2.,2.,1]]),tri)[0],[[[1.,1.,0]]])
+
+sample={'cross':[[0,0,0],[1,0,0],[1,1,0],[0,1,0]]}
+assert audit_walls(sample)['flagged']['cross']['both']==[0]
+assert audit_walls({'plane':[[0,0,0],[1,0,0],[0,1,0],[1,1,0]]})['either']==0
 
 (ROOT/'.tmp').mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:

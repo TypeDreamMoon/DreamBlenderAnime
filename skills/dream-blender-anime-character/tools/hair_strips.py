@@ -109,6 +109,8 @@ def direction(a,t,hint):
     s=int(d.argmax())
     if 'root' in hint:
         s=norm(a-np.array(hint['root'])).argmin()
+    elif 'tip' in hint:
+        s=int(dist(norm(a-np.asarray(hint['tip'],float)).argmin()).argmax())
     left=dist(s)
     e=int(left.argmax()) if 'tip' not in hint else norm(a-np.array(hint['tip'])).argmin()
     if s==e:
@@ -181,7 +183,7 @@ def samples(line,n):
     return q,normal[indices]
 
 
-def connect(lines,axis,origin,interval):
+def connect(lines,origin,interval):
     """Track all parallel runs. Split on births, merges or a major width discontinuity."""
     tracks=[];prev=[]
     for row in lines:
@@ -285,7 +287,7 @@ def fit(a,t,origin,hint,reference,options):
     span=float(np.ptp(field))
     count=min(220,max(9,int(np.ceil(span/options['pitch_mm']))+1))
     levels=np.linspace(field.min()+span*.001,field.max()-span*.001,count)
-    tracks=connect(trace(a,t,field,levels),axis,origin,span/(count-1))
+    tracks=connect(trace(a,t,field,levels),origin,span/(count-1))
     kept=[];discarded=0
     for track in tracks:
         length=sum(norm(y[0]-x[0]).mean() for x,y in zip(track,track[1:]))
