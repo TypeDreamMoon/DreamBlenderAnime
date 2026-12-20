@@ -1,0 +1,94 @@
+"""Check projected dents, outward errors, preserved silhouettes and stale inputs offline."""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+ROOT=Path(__file__).resolve().parents[1]
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--blender',required=True)
+parser.add_argument('--skills',type=Path,default=ROOT/'skills')
+args=parser.parse_args()
+tools=args.skills.resolve()/'dream-blender-anime-character/tools'
+sys.path.insert(0,str(tools))
+import hair_preserve as hp
+from inputs import digest
+from stages import read
+
+
+def hair(path,depth):
+    # A closed rectangular piece with inset back face and unchanged outer footprint.
+    verts=[]
+    for w,y in [(30,-15),(30,15),(13,15),(10,depth)]:
+        verts.extend((x,z,-y) for x,z in [(-w,-w),(w,-w),(w,w),(-w,w)])
+    faces=['f 4 3 2 1','f 13 14 15 16']
+    for k in range(3):
+        for i in range(4):
+            a,b=k*4+i+1,k*4+(i+1)%4+1
+            faces.append(f'f {a} {b} {b+4} {a+4}')
+    lines=[f'v {x} {y} {z}' for x,y,z in verts]
+    path.write_text('\n'.join(lines+faces)+'\n',encoding='utf8')
+
+
+def reject(fn):
+    try:
+        fn()
+    except ValueError:
+        return
+    raise AssertionError('unexpected acceptance')
+
+
+(ROOT/'.tmp').mkdir(exist_ok=True)
+with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
+    root=Path(tmp)
+    models={}
+    for k,depth in [('H1',15),('H2',14.8),('H3',5)]:
+        hair(root/(k+'.obj'),depth)
+        models[k]=dict(path=k+'.obj',mm_per_unit=1)
+    p=dict(models=models,center_mm=[0,0,0],span_mm=100,resolution=128,samples=3000,
+           regions=[dict(name='protected',view='back',box=[.42,.42,.58,.58])],
+           limits=dict(tolerance_mm=2,max_over_pct=10,max_silhouette_pct=7,surface_p95_mm=3))
+    cfg=root/'test.json'
+    def run(dest,code):
+        cfg.write_text(json.dumps(p),encoding='utf8')
+        cmd=[sys.executable,'-B','-X','utf8',str(tools/'dream.py'),'hair-preserve','--blender',args.blender,
+             '--profile',str(cfg),'--out',str(root/dest)]
+        res=subprocess.run(cmd,capture_output=True,encoding='utf8',errors='replace')
+        if res.returncode!=code:
+            raise AssertionError((res.returncode,res.stdout[-500:],res.stderr[-800:]))
+        if code!=2:
+            return read(root/dest/'preserve.json')
+    item=dict(保形配置='test.json',保形报告='dent/preserve.json')
+    def verify():
+        hp.verify(root,item,{k:digest(root/f'{k}.obj') for k in ('H1','H2','H3')},read)
+    a=run('dent',3)
+    row=a['comparisons']['H1-H3']
+    assert row['views']['back']['silhouette_pct']==0
+    q=row['regions']['protected']
+    assert abs(q['p95_mm']-10)<.01 and q['lost_pct']==100 and q['bulge_pct']==0
+    assert abs(q['lost_mm3']-10*q['shared']*(100/128)**2)<.1
+    assert set(row['surface'])=={'H1_to_H3','H3_to_H1'}
+    assert all(v['max_mm']>8 for v in row['surface'].values())
+    reject(verify)
+    run('dent',2)
+    models['before']=models['H3'].copy()
+    hair(root/'fixed.obj',15.1)
+    models['H3']=dict(path='fixed.obj',mm_per_unit=1)
+    b=run('fixed',0)
+    assert not b['failures'] and b['comparisons']['before-H3']['regions']['protected']['bulge_pct']==100
+    item['保形报告']='fixed/preserve.json'
+    reject(verify)  # stages still point to the previous model
+    hp.verify(root,item,dict(b['models']),read)
+    (root/'fixed/H1-H3-back.png').write_bytes(b'altered')
+    reject(lambda:hp.verify(root,item,dict(b['models']),read))
+    models.pop('before')
+    models.pop('H3')
+    assert set(run('pair',0)['comparisons'])=={'H1-H2'}
+    p['regions']=[]
+    run('empty',2)
+    p['regions']=[dict(name='test',view='left',box=[0,0,1,1])]
+    p['models']['H2']['rotation']=[[1,0,0],[0,1,0],[0,0,2]]
+    run('stretch',2)
+print('Depth, bidirectional distances, rework, repair and evidence checks passed')
