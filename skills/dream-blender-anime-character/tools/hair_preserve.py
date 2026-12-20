@@ -125,6 +125,32 @@ def heatmap(a,b,tol,output):
     Image.fromarray(arr).save(output)
 
 
+def continuity(a,b,scalp,tolerance):
+    """Image-space diagnostics. A visible depth jump need not be a broken seam."""
+    ref=np.isfinite(a)
+    # Exclude locations within four pixels of an empty reference pixel.
+    near=np.pad(~ref,3,constant_values=True)
+    y,x=np.mgrid[-3:4,-3:4]
+    interior=ref.copy()
+    for i,j in zip(*np.where(x*x+y*y<16)):
+        interior&=~near[i:i+len(a),j:j+a.shape[1]]
+    candidate=np.abs(np.diff(b,axis=0))
+    expected=np.nan_to_num(np.abs(np.diff(a,axis=0)),nan=np.inf)
+    window=np.lib.stride_tricks.sliding_window_view(np.pad(expected,2,mode='edge'),(5,5))
+    risk=interior[1:]&interior[:-1]&(candidate>=tolerance)&(window.max(axis=(2,3))<tolerance)
+    streak=risk[:,:-2]&risk[:,1:-1]&risk[:,2:]
+    mask=np.zeros_like(risk)
+    for i in range(3):
+        mask[:,i:i+streak.shape[1]]|=streak
+    result=dict(crosswise_px=int(mask.sum()))
+    if scalp is not None:
+        exposed=ref&np.isfinite(scalp)&(a>scalp+1.)
+        lost=exposed&(~np.isfinite(b)|(b<scalp))
+        result.update(exposed_px=int(lost.sum()),covered_px=int(exposed.sum()),
+                      exposure_pct=100*float(lost.sum())/exposed.sum() if exposed.any() else None)
+    return result
+
+
 def analyze(profile,job,meta,arrays,out):
     n=profile['resolution']
     tol=profile['limits']['tolerance_mm']
@@ -132,6 +158,8 @@ def analyze(profile,job,meta,arrays,out):
     report=dict(schema='dream-hair-preserve/1',profile_sha256=job['profile_sha256'],
                 models=job['hashes'],limits=profile['limits'],resolution=n,mm_per_pixel=step,
                 samples=profile['samples'],comparisons={},**meta)
+    if job.get('scalp_hash'):
+        report['scalp_sha256']=job['scalp_hash']
     for a,b in pairs(profile):
         key=a+'-'+b
         row=report['comparisons'][key]=dict(views={},regions={},surface={})
@@ -142,6 +170,8 @@ def analyze(profile,job,meta,arrays,out):
             left,right=arrays[a+'_'+view],arrays[b+'_'+view]
             values=row['views'][view]=measure(left,right,[0,0,n,n],step,tol)
             values['hotspot']=hotspot(left,right,tol)
+            scalp=arrays['scalp_'+view] if job.get('scalp_hash') else None
+            values.update(continuity(left,right,scalp,tol))
             path=out/(key+'-'+view+'.png')
             heatmap(left,right,tol,path)
             values.update(map=path.name,sha256=digest(path))
@@ -226,6 +256,7 @@ def main(args,binary):
     p.add_argument('--profile',required=True,type=Path)
     p.add_argument('--root',type=Path,help='model root, defaults to the profile directory')
     p.add_argument('--out',required=True,type=Path)
+    p.add_argument('--scalp',type=Path,help='optional registered local-mm head NPZ (xyz and tri), only for visibility diagnostics')
     p.add_argument('--blender')
     a=p.parse_args(args)
     global np
@@ -244,6 +275,10 @@ def main(args,binary):
         paths={k:relative_file(root,v['path']) for k,v in spec['models'].items()}
         hashes={k:digest(v) for k,v in paths.items()}
         job=dict(profile=spec,profile_sha256=signature,views=VIEWS,pairs=pairs(spec),hashes=hashes)
+        if a.scalp:
+            if a.scalp.suffix.lower()!='.npz':
+                raise ValueError('supply a registered .npz with head coordinates in millimetres')
+            job.update(scalp=str(a.scalp.resolve(strict=True)),scalp_hash=digest(a.scalp))
         exe=binary(a.blender)
         a.out.mkdir(parents=True)
         with tempfile.TemporaryDirectory(dir=a.out) as tmp:
@@ -254,6 +289,8 @@ def main(args,binary):
                             '--',str(root),str(folder.resolve())],check=True)
             if digest(a.profile)!=signature or any(digest(v)!=hashes[k] for k,v in paths.items()):
                 raise ValueError('model or profile changed during measurement')
+            if a.scalp and digest(a.scalp)!=job['scalp_hash']:
+                raise ValueError('scalp changed during measurement')
             with np.load(folder/'depths.npz',allow_pickle=False) as arrays:
                 report=analyze(spec,job,read(folder/'meta.json'),arrays,a.out)
                 page(report,arrays,a.out)

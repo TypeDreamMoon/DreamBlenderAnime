@@ -75,6 +75,8 @@ function show(){
  el('legend').innerHTML='<b style="color:#165eab">'+a+'</b>　<b style="color:#ce531d">'+b+'</b>';
  el('stat').textContent='本视角深度差 P95 '+stats.p95_mm.toFixed(2)+' mm · 剪影差 '+stats.silhouette_pct.toFixed(2)+'%　整模型双向表面 P95 '+Object.values(obj.surface).map(q=>q.p95_mm.toFixed(2)).join(' / ')+' mm';
  scan=[a,b].map(k=>{let x=atob(packed[k+'_'+v]),s=new Uint16Array(n*n);for(let i=0;i<s.length;i++)s[i]=x.charCodeAt(2*i)+256*x.charCodeAt(2*i+1);return s});
+ el('stat').textContent+=' · 新增横向深度跳变 '+stats.crosswise_px+' px';
+ if(stats.exposure_pct!=null)el('stat').textContent+=' · 额外露肤 '+stats.exposure_pct.toFixed(2)+'%';
  const png=new Image();pic=null;png.onload=()=>{if(stats===report.comparisons[pair.value].views[view.value]){pic=png;draw()}};png.src=stats.map
 }
 heat.onpointermove=e=>{const r=heat.getBoundingClientRect();px=Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left)*n/r.width)));row.value=Math.floor((e.clientY-r.top)*n/r.height);draw()};

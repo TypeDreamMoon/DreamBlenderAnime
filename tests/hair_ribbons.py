@@ -51,4 +51,13 @@ except ValueError:
     pass
 else:
     raise AssertionError('misregistered head accepted')
+import hair_preserve as metrics
+metrics.np=np
+flat=np.full((32,32),10.)
+dent=flat.copy()
+dent[15:18,10:20]=1
+head=np.full_like(flat,2.)
+q=metrics.continuity(flat,dent,head,5.)
+assert q['crosswise_px']==20 and q['exposed_px']==30
+assert metrics.continuity(dent,dent,None,5.)=={'crosswise_px':0}
 print('Ribbon continuity, shared-edge, freeze and directional lining checks passed')

@@ -149,6 +149,13 @@ def run(root,folder):
     for name,(tree,samples,_) in loaded.items():
         for view,angle in job['views'].items():
             arrays[name+'_'+view]=depths(tree,angle,center,span,profile['resolution'])
+    if job.get('scalp'):
+        path=Path(job['scalp'])
+        if digest(path)!=job['scalp_hash']:
+            raise ValueError('head changed during measurement')
+        tree,_,_=load_mesh(path,dict(mm_per_unit=1),profile['samples'])
+        for view,angle in job['views'].items():
+            arrays['scalp_'+view]=depths(tree,angle,center,span,profile['resolution'])
     for a,b in job['pairs']:
         for src,dst in ((a,b),(b,a)):
             nearest=loaded[dst][0].find_nearest
