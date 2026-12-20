@@ -189,8 +189,15 @@ BEFORE_ORIGIN = {
     "dream-blender-anime-reference": "eb90697e3cbfc54fde30a1702a7619f774c882a3e8111b871733a08f0a5ae964"
 }
 
+BEFORE_FACE_REFINEMENT = {
+    "dream-blender-anime-brief": "e4550cdfbd5cbab568bb30e4bf876efa405873efcee89fc1a8675443b708b938",
+    "dream-blender-anime-character": "66fef70ac0d87e414111fe71e0e72d2b0e679924c934c8cb9b25ba3a2579616b",
+    "dream-blender-anime-hair": "85fca56b32a888a9c223b90da1e2e1cf3665cd84e1bb99685d6e95e6560d02fd",
+    "dream-blender-anime-head": "0bd9f2e49c63e0b2819c3f51619976cf7a4ba0df59571556cde3bb89dd0f5a4f"
+}
+
 def known(folder):
-    past = tuple(v.get(folder.name) for v in (V1, PREVIOUS, PREVIOUS_PATCH, V202, FLOW_BASE, POSE_BASE, FLEX_BASE, WARDROBE_BASE, PORTABLE_BASE, BEFORE_RETOPO, PREVIOUS_REFERENCE, BEFORE_BASES, BEFORE_PRODUCTION, BEFORE_COMPARE, BEFORE_ORIGIN))
+    past = tuple(v.get(folder.name) for v in (V1, PREVIOUS, PREVIOUS_PATCH, V202, FLOW_BASE, POSE_BASE, FLEX_BASE, WARDROBE_BASE, PORTABLE_BASE, BEFORE_RETOPO, PREVIOUS_REFERENCE, BEFORE_BASES, BEFORE_PRODUCTION, BEFORE_COMPARE, BEFORE_ORIGIN, BEFORE_FACE_REFINEMENT))
     return past + tuple(BUNDLES.get(folder.name, ()))
 
 def fingerprint(p):
