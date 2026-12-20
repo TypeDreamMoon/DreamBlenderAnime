@@ -1,4 +1,4 @@
 interface:
   display_name: "Dream · 分层制作发型"
-  short_description: "从 Tripo 高模和发流分区拟合开放发片，保留小样铺全头后转 HairMesh"
-  default_prompt: "请用 $dream-blender-anime-hair 按原设做头发，先问是否走 Tripo + HairMesh，耗点前逐项确认，先做开放发片小样，锁定后铺全头，再转原生并分段对照。"
+  short_description: "从 Tripo 拟合开放发片，铺全头后转 HairMesh，逐片染色检查疏密与穿插"
+  default_prompt: "请用 $dream-blender-anime-hair 按原设做头发，先问是否走 Tripo + HairMesh，耗点前逐项确认，先做开放发片小样，锁定后铺全头，再转原生，逐片染色检查穿插，回原设复核疏密与造型。"
