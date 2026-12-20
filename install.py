@@ -245,7 +245,8 @@ def install():
                  'clothing/references/motion.md', 'ue/references/wardrobe.md'):
         if not (ROOT/'skills'/('dream-blender-anime-'+path)).is_file():
             raise SystemExit('missing wardrobe resource '+path)
-    for path in ('character/tools/hair_fit.py','character/tools/hair_fit_reader.py','character/tools/hair_strips.py',
+    for path in ('character/tools/hair_ribbons.py','character/tools/hair_lining.py',
+                 'character/tools/hair_fit.py','character/tools/hair_fit_reader.py','character/tools/hair_strips.py',
                  'character/tools/hair_preserve.py', 'character/tools/hair_rays.py', 'character/tools/hair_depth_page.py',
                  'character/tools/hair_pipeline.py', 'character/tools/hair_sections.py', 'character/tools/face_adjust.py', 'character/tools/face_base.py', 'character/tools/compare.py', 'character/tools/stages.py', 'character/tools/prepare.py', 'character/tools/study_bases.py',
                  'lod/scripts/plan_strips.py', 'lod/references/strips.md', 'lod/references/review.md',

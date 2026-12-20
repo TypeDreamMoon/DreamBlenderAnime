@@ -139,7 +139,9 @@ def audit_walls(samples):
 
 
 def run(args,binary):
-    from hair_strips import Reference,fit,norm
+    from hair_strips import Reference,fit,norm,load
+    if args.mode=='ribbons':
+        from hair_ribbons import fit,join_sections,repair,neighbours
     opts={k:getattr(args,k) for k in DEFAULTS}
     validate(opts)
     offset=vec(args.offset_mm)
@@ -162,16 +164,25 @@ def run(args,binary):
     if np.median(d)>max(2*opts['capture_mm'],.06*norm(np.ptp(xyz,axis=0))):
         raise ValueError('H1 and H5 appear misregistered. Check units, pivot and rotation')
     report=dict(schema='dream-hair-fit/1',sources=hashes,frame=frame,options=opts,hints=overrides,
+                mode=args.mode,joins_enabled=not args.no_join and args.mode=='ribbons',
                 origin_mm=origin.tolist(),offset_mm=offset.tolist(),step_mm=args.step_mm,
                 flows={},panels={},frozen=[],unresolved=[])
     grids={};mapping={}
     if args.freeze:
         old=read(args.freeze/'fit.json')
-        if old.get('frame',{})!=frame or old['sources']!=hashes or old['offset_mm']!=offset.tolist() or old['step_mm']!=args.step_mm:
+        if old.get('mode','classic')!=args.mode:
+            raise ValueError('use the same fitting mode as the frozen trial')
+        if (old.get('frame',{})!=frame or old['sources']!=hashes
+                or old['offset_mm']!=offset.tolist() or old['step_mm']!=args.step_mm):
             raise ValueError('frozen source, frame or native step changed')
         if digest(args.freeze/'panels.npz')!=old['grid_sha256']:
             raise ValueError('frozen controls changed')
-        keep=old['flows'].keys() if args.keep is None else map(str,args.keep)
+        keep=set(old['flows']) if args.keep is None else set(map(str,args.keep))
+        for panel in old['panels'].values():
+            joined=set(map(str,panel.get('flows',[])))
+            if joined&keep and not joined<=keep:
+                raise ValueError('freeze all linked regions of a stitched ribbon together')
+        keep=sorted(keep,key=int)
         with np.load(args.freeze/'panels.npz',allow_pickle=False) as saved:
             for key in keep:
                 if key not in old['flows'] or int(key) not in wanted or key in overrides:
@@ -224,6 +235,32 @@ def run(args,binary):
             faces=len(np.unique(faces[sel])),parts=np.unique(part[sel]).tolist())
     if not grids:
         raise ValueError('no valid strips. Check scale, flow direction and minimum length')
+    if args.mode=='ribbons':
+        if not args.no_join:
+            join_sections(grids,report,mapping,neighbours(t,flow))
+        if args.head:
+            from hair_lining import lining
+            if wanted!=full:
+                raise ValueError('--head is for whole-head fitting, not a flow subset')
+            skull_hash=digest(args.head)
+            head,_=load(args.head)
+            if len(head)<4 or digest(args.head)!=skull_hash:
+                raise ValueError('invalid or changed head reference')
+            report['head_sha256']=skull_hash
+            report['lining_count']=args.lining_count
+            report['coverage']=[]
+            for i,g in lining(head,hi,origin,args.lining_count):
+                name=f'Inner{i:03d}'
+                grids[name]=g
+                report['coverage'].append(name)
+                report['panels'][name]=dict(group='Flow Lining',flip=False,shape=list(g.shape[:2]),
+                    role='lining' if i<args.lining_count else 'crown')
+            if not report['coverage']:
+                raise ValueError('no supported scalp coverage: verify origin, units and H1 sampling')
+        if args.addon:
+            repair(grids,report,args.step_mm,offset,args.addon.resolve(),args.out.parent)
+        if args.head and digest(args.head)!=report['head_sha256']:
+            raise RuntimeError('head changed during fitting')
     if hashes!=dict(cage=digest(args.cage),high=digest(args.high)):
         raise RuntimeError('inputs changed during fitting')
     spec=spec_for(grids,report,args.step_mm,offset)
@@ -274,6 +311,11 @@ def main(args,binary):
     p.add_argument('--origin-mm',nargs=3,type=float,help='head centre for inside seam orientation')
     p.add_argument('--offset-mm',nargs=3,type=float,default=(0,0,0),help='add to world coordinates only in spec/native')
     p.add_argument('--step-mm',type=float,default=4.)
+    p.add_argument('--mode',choices=['ribbons','classic'],default='ribbons',
+                   help='open continuous outer ribbons (default) or previous whole-section tracing')
+    p.add_argument('--no-join',action='store_true',help='keep nearby wide ends separate')
+    p.add_argument('--head',type=Path,help='registered closed scalp reference NPZ (xyz, tri), in local mm')
+    p.add_argument('--lining-count',type=int,default=20,help='angular divisions for fitted inner and crown leaves')
     p.add_argument('--only',nargs='+',type=int,help='fit these flow IDs only')
     p.add_argument('--hints',type=Path,help='per-flow axis, root, tip, group or local settings')
     p.add_argument('--freeze',type=Path,help='reuse control grids of a previous trial')
@@ -281,6 +323,8 @@ def main(args,binary):
     for key,v in DEFAULTS.items():
         p.add_argument('--'+key.replace('_','-'),type=type(v),default=v,help=f'default {v}')
     a=p.parse_args(args)
+    if a.head and (a.mode!='ribbons' or not 6<=a.lining_count<=64):
+        p.error('head coverage requires ribbons and 6..64 angular divisions')
     if a.out.exists() or a.out.is_symlink() or (a.keep and not a.freeze):
         p.error('choose a new directory and use --keep only with --freeze')
     global np
