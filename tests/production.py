@@ -39,9 +39,18 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
     (project/'Rig'/'人形骨骼标准.md').write_text('# 共用层级\n星珂单独定骨长',encoding='utf8')
     (project/'Rig'/'check_skeleton.py').write_text('raise RuntimeError()',encoding='utf8')
     (project/'Bio.md').write_text('角色表\n'*6+'## 星珂\n对话近景',encoding='utf8')
+    for desc,flag in [('Target',True),('Other',False),('Archive/Old',True)]:
+        put(project/(desc+'.uproject'),dict(Plugins=[dict(Name='MoonToon',Enabled=flag)]))
+    put(project/'Plain.uproject',dict(Plugins=[dict(Name='MToon',Enabled=True)]))
+    (project/'Broken.uproject').write_text('{',encoding='utf8')
     start = Path(tmp)/'星珂'/'start'
     cmd = ['prepare','--project',project,'--name','星珂','--out',start,'--blender',args.blender]
-    run(*cmd)
+    startup = run(*cmd)
+    assert startup.count('dream-blender-anime-moon-toon/SKILL.md') == 1
+    targets = json.loads((start/'sources.json').read_text(encoding='utf8'))['projects'][0]['render_targets']
+    assert {row['file']:row['moon_toon'] for row in targets if not row['historical']} == {
+        'Broken.uproject':'unknown', 'Target.uproject':'enabled', 'Other.uproject':'disabled',
+        'Plain.uproject':'unlisted'}
     run(*cmd,ok=False)
     plan = json.loads((start/'stages.json').read_text(encoding='utf8'))
     leads = json.loads((start/'sources.json').read_text(encoding='utf8'))['projects'][0]['candidates']

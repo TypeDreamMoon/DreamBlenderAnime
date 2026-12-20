@@ -15,6 +15,7 @@ SKIP = {'node_modules', 'binaries', 'intermediate', 'saved', 'deriveddatacache',
 TOPICS = {
     'rig': r'骨骼|骨架|重定向|蒙皮|skeleton|retarget|rigging|bone[_ -]?(?:map|chain|hierarchy)',
     'art': r'美术|角色与|造型|表情|角色设定|character|art.direction|style.guide',
+    'render': r'角色材质|角色渲染|渲染管线|moontoon|face\s*sdf|shader\s*model',
     'target': r'技术规范|交付|验收|导入|面数|预算|export|budget|\blod\b|pipeline',
 }
 ARCHIVE = re.compile(r'旧版|存档|归档|废弃|obsolete|archive|backup|deprecated', re.I)
@@ -26,8 +27,27 @@ def linked(path):
                                     & stat.FILE_ATTRIBUTE_REPARSE_POINT)
 
 
+def moon_toon_declaration(path):
+    """Check the descriptor, without loading the plugin or assuming runtime use."""
+    if path.stat().st_size > 2_000_000:
+        return 'unknown'
+    try:
+        data = json.loads(path.read_text(encoding='utf-8-sig'))
+        plugins = data.get('Plugins', [])
+        if not isinstance(plugins, list):
+            return 'unknown'
+        flags = [p.get('Enabled') for p in plugins if p.get('Name','').casefold()=='moontoon']
+    except (ValueError, AttributeError, TypeError, RecursionError):
+        return 'unknown'
+    if not flags:
+        return 'unlisted'
+    if len(flags)!=1 or type(flags[0]) is not bool:
+        return 'unknown'
+    return 'enabled' if flags[0] else 'disabled'
+
+
 def discover(root, name, out):
-    matches, skipped = [], []
+    matches, skipped, targets = [], [], []
     heading = re.compile(r'^#{1,6}\s*' + re.escape(name) + r'(?:$|[\s·（(｜|])', re.I)
     def on_error(exc):
         skipped.append(Path(exc.filename).relative_to(root).as_posix())
@@ -39,7 +59,7 @@ def discover(root, name, out):
         for filename in sorted(files):
             p = here / filename
             suffix = p.suffix.lower()
-            if filename.startswith('.') or suffix not in {'.md','.txt','.rst','.json','.py','.yaml','.yml'}:
+            if filename.startswith('.') or suffix not in {'.md','.txt','.rst','.json','.py','.yaml','.yml','.uproject'}:
                 continue
             rel = p.relative_to(root).as_posix()
             hits = {k:[] for k,pattern in KEYS.items() if pattern.search(p.stem)}
@@ -49,6 +69,10 @@ def discover(root, name, out):
                 hits['entry'] = []
             try:
                 if linked(p) or not p.is_file():
+                    continue
+                if suffix == '.uproject':
+                    targets.append(dict(file=rel, moon_toon=moon_toon_declaration(p),
+                                        historical=bool(ARCHIVE.search(rel))))
                     continue
                 if suffix in {'.md','.rst','.txt'}:
                     if p.stat().st_size > 2_000_000:
@@ -71,7 +95,7 @@ def discover(root, name, out):
                         else 2 if strong else 3 if 'character' in hits else 4 if 'rig' in hits else 5)
                 matches.append(dict(file=rel, lines=hits, rank=rank, historical=bool(ARCHIVE.search(rel))))
     matches.sort(key=lambda item:(item['historical'], item['rank'], item['file']))
-    return dict(root=root.name, candidates=matches, unreadable_or_large=skipped)
+    return dict(root=root.name, candidates=matches, render_targets=targets, unreadable_or_large=skipped)
 
 
 def candidates(given):
@@ -142,6 +166,13 @@ def main():
         json.dump(dict(name=a.name, projects=projects),f,ensure_ascii=False,indent=2)
     for root, project in zip(roots, projects):
         print('Read the relevant originals. Candidates in',root.name,flush=True)
+        for entry in project['render_targets']:
+            if entry['historical']:
+                continue
+            print(entry['file'], 'MoonToon declaration:', entry['moon_toon'])
+            if entry['moon_toon']=='enabled':
+                print('核实本角色目标材质。使用 MoonToon 时先读 dream-blender-anime-moon-toon/SKILL.md，'
+                      '先交底色与遮罩，光影留到目标引擎。')
         if not any('rig' in i['lines'] and not i['historical'] for i in project['candidates']):
             print('No current rig lead found here. Check other roots. This is not evidence of no standard.')
         for item in project['candidates'][:8]:
