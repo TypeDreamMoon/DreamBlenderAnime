@@ -75,6 +75,8 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
     stage(0,True)
     supplement=json.loads(run('stage','--supplement'))
     assert '开工选择' in supplement and '捏改回读' in supplement['面部']
+    for section,key in [('面部','局部复查状态'),('复审','终版面部报告'),('发型小样','用户选定路线')]:
+        assert plan[section][key]==supplement[section][key]==''
     assert '母版' in stage(1,False)
     plan['母版'].update({'面部保留与重做':'保留独立眨眼，重标眼距',
                         '身体保留与重做':'按当前角色标定肘部轴与骨长','独立检查条件':'仰视说话'})

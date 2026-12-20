@@ -61,6 +61,9 @@ ART_CHOICES = ('原图齐全','已授权生图','仅用现有资料','用户供�
 ART_TYPES = ('原设','用户确认','授权生图')
 ART_VIEWS = ('A姿正面参考','穿戴A姿参考','正面参考','侧面参考','背面参考')
 IDENTITY_FIELDS = ('主设同屏对照','对原设的偏差','地标采集方法','捏改回读')
+LOCAL_FIELDS = ('面部容差依据','颊颏眼睑与侧颜复查','局部复查状态')
+FINAL_FACE = ('终版面部来源','终版面部配置','终版面部报告','终版局部复查','终版局部状态')
+FACE_ARCS = {'front':{'jaw_l','jaw_r','upper_l','lower_l','upper_r','lower_r'},'side':{'profile'}}
 
 
 def origin_template():
@@ -161,8 +164,50 @@ def face_reference(root, record, excluded, pictures, files):
         files[role] = evidence(relative_file(root,refs[role]),role,'image',excluded,pictures)
 
 
+def check_arcs(view, source, repaired):
+    wanted = FACE_ARCS[view['name']]
+    arcs = view['candidate'].get('curves',{})
+    for data in (source['reference'],source['candidate'],view['candidate']):
+        if not wanted.issubset(data.get('curves',{})):
+            raise ValueError(f"{view['name']} 需要曲线 {sorted(wanted)}，仅测瞳心与整头面积不足")
+    if repaired and ('before' not in source or 'image' not in source['before']
+                     or not wanted.issubset(view.get('before',{}).get('curves',{}))):
+        raise ValueError('返修后需带 before 实拍与同名曲线重新量测')
+    if repaired and (view['before']['source']['image']==view['reference']['image']
+                     or source['before']['image']==source['candidate']['image']):
+        raise ValueError('before 需使用独立的返修前实拍')
+    limits = source.get('curve_limits',{})
+    for metric,option in [('max_px','max_px'),('turn_error_deg','turn_deg')]:
+        limit = limits.get(option)
+        if type(limit) not in (float,int) or not 0<limit<math.inf or (option=='turn_deg' and limit>=180):
+            raise ValueError('按本轮画幅和原设预定 curve_limits 的 max_px 与 turn_deg')
+        for name in sorted(wanted):
+            value = arcs[name].get(metric)
+            if type(value) not in (int,float) or not 0<=value<=limit:
+                raise ValueError(f"{view['name']} {name} {metric}={value} 超差或未量测。"
+                                 '核对标注并局部修形，不能只用整头 IoU 放行')
+
+
+def review_state(state):
+    if state not in ('符合原设','返修后符合原设'):
+        raise ValueError('面部局部仍待复查或返修，先检查非设计折角、眼睑和侧颜')
+    return state=='返修后符合原设'
+
+
+def final_face(root,item,files):
+    if not all(meaningful(item.get(k)) for k in FINAL_FACE):
+        raise ValueError('需从终版整角或动作工程重新检查中性脸，不能只交早期头模或全身对照')
+    label = item['终版面部来源']
+    if label not in ('整角工程','动作工程'):
+        raise ValueError('终版面部来源应为整角工程或动作工程')
+    config = relative_file(root,item['终版面部配置'])
+    report = relative_file(root,item['终版面部报告'])
+    check_comparison(config,report,files[label],'face',files,review_state(item['终版局部状态']))
+    files['终版面部报告']=digest(report)
+
+
 def face_comparison(root, item, files):
-    fields = ('面部对照配置','面部量测报告','五官误差与返修','面部复查结论')
+    fields = ('面部对照配置','面部量测报告','五官误差与返修','面部复查结论',*LOCAL_FIELDS)
     missing = [k for k in fields if not meaningful(item.get(k))]
     if missing:
         raise ValueError('缺少面部相似度证据 ' + '、'.join(missing))
@@ -170,7 +215,7 @@ def face_comparison(root, item, files):
         raise ValueError('面部仍待复查或返修')
     config = relative_file(root,item['面部对照配置'])
     report = relative_file(root,item['面部量测报告'])
-    check_comparison(config,report,files['面部工程'],'face',files)
+    check_comparison(config,report,files['面部工程'],'face',files,review_state(item['局部复查状态']))
     files['面部量测报告'] = digest(report)
 
 
@@ -187,7 +232,7 @@ def hair_template():
     return {label:dict.fromkeys(fields,'') for label,fields in HAIR.items()}
 
 
-def check_comparison(config, path, model_hash, part="hair", files=None):
+def check_comparison(config, path, model_hash, part="hair", files=None, repaired=False):
     report = read(path)
     profile = read(config)
     if report.get('schema')!='dream-compare/1' or report.get('part')!=part or profile.get('part')!=part:
@@ -247,6 +292,8 @@ def check_comparison(config, path, model_hash, part="hair", files=None):
                 raise ValueError(f'{role} 与开工基准不一致')
             if not keys.issubset(view['candidate']['landmarks']):
                 raise ValueError(f'{role} 缺少独立五官或头部地标 {sorted(keys)}')
+            if view['name'] in FACE_ARCS:
+                check_arcs(view,source,repaired)
         if 'ignore' in source and digest(relative_file(config.parent,source['ignore']))!=view['ignore_sha256']:
             raise ValueError('排除区已变化')
         data = view['candidate']
@@ -255,7 +302,10 @@ def check_comparison(config, path, model_hash, part="hair", files=None):
         local |= bool(data['landmarks']) or any(x['iou_pct'] is not None for x in data['regions'].values())
         print(view['name'],view['role'],'IoU %',data['iou_pct'],'P95 px',round(data['edges']['p95_px'],2),
               '地标均差 px',data.get('landmark_mean_px'),'退步项',view.get('change',{}).get('regressed_regions',[]),
-              view.get('change',{}).get('regressed_points',[]))
+              view.get('change',{}).get('regressed_points',[]), view.get('change',{}).get('regressed_curves',[]))
+    if repaired and not any(v['before']['source']['image']!=v['candidate']['source']['image']
+                            for v in views if v['name'] in FACE_ARCS):
+        raise ValueError('正侧实拍均无变化，核对修形是否生效')
     if not local:
         raise ValueError('整头重叠不足以判断局部，补独立地标或有效区域')
 
@@ -269,7 +319,7 @@ def check_hair(root, record, phase, excluded, pictures, files):
         print('原设无发，未验发型。')
         return
     if route not in HAIR_ROUTE:
-        raise ValueError('请先填写发型小样路线。旧计划用 stage --hair-template 补两节，保留既有记录')
+        raise ValueError('先问用户是否用 Tripo + HairMesh，再填写发型小样路线。旧计划用 stage --hair-template 补两节，保留既有记录')
     if (sample.get('用户选定路线') != route or not meaningful(sample.get('用户答复依据'))
             or sample['用户答复依据'].strip() in ('待答复','未询问','未答复','仅授权补图')):
         raise ValueError('先问用户是否用 Tripo + HairMesh，记录实际答复及对应路线。'
@@ -314,10 +364,10 @@ def template(folder, name):
             data.update(hair_template())
         data[label] = dict.fromkeys((*DECISIONS[index],*FILES[index]), '')
     data['面部'].update(dict.fromkeys(('面部对照配置','面部量测报告','五官误差与返修','面部复查结论'),''))
-    data['面部'].update(dict.fromkeys(IDENTITY_FIELDS,''))
+    data['面部'].update(dict.fromkeys((*IDENTITY_FIELDS,*LOCAL_FIELDS),''))
     for k in ('身体','穿戴'):
         data[k].update(dict.fromkeys(POSE_CHECKS,''))
-    data['复审'].update(dict.fromkeys(ACTING,''))
+    data['复审'].update(dict.fromkeys((*ACTING,*FINAL_FACE),''))
     with (folder/'stages.json').open('x',encoding='utf-8') as f:
         json.dump(data,f,ensure_ascii=False,indent=2)
 
@@ -426,6 +476,7 @@ def check(folder, through):
         if stage==4:
             check_pose(folder.parent,item,files,'整角工程','look')
         if stage==6:
+            final_face(folder.parent,item,files)
             if not all(meaningful(item.get(k)) for k in ACTING) or item['美术复查结论']!='可继续':
                 raise ValueError('缺少关键镜头的神态、姿势与持物复查，或仍有未解决的美术问题')
             pose = relative_file(folder.parent,item['关键镜头对照'])
@@ -438,8 +489,8 @@ def main(args):
     if args==['--supplement']:
         print(json.dumps({'开工选择':origin_template(),'A姿参考':dict.fromkeys((*POSE_FIELDS,'穿戴A姿参考'),''),
                           '身体':dict.fromkeys(POSE_CHECKS,''),'穿戴':dict.fromkeys(POSE_CHECKS,''),
-                          '复审':dict.fromkeys(ACTING,''),'面部参考':dict.fromkeys(REF_FIELDS,''),
-                          '面部':dict.fromkeys((*IDENTITY_FIELDS,'面部对照配置','面部量测报告','五官误差与返修','面部复查结论'),''),
+                          '复审':dict.fromkeys((*ACTING,*FINAL_FACE),''),'面部参考':dict.fromkeys(REF_FIELDS,''),
+                          '面部':dict.fromkeys((*IDENTITY_FIELDS,*LOCAL_FIELDS,'面部对照配置','面部量测报告','五官误差与返修','面部复查结论'),''),
                           **hair_template()}, ensure_ascii=False,indent=2))
         return
     if args==['--hair-template']:
@@ -458,6 +509,8 @@ def main(args):
         print('下一步先校准同角色 A-Pose 并执行 --through pose-ref，再完成面部正、侧、背三视图和 --through face-ref。无发中性脸量测用 dream.py compare。')
     if phase=='face-ref' and read(a.start/'stages.json')['开工选择']['面部起点']=='凛母版捏改':
         print('从 Rin_Face.blend 副本起步。用 dream.py face-base --help 查看捏改与回读方法。')
+    if phase=='face-ref':
+        print('逐侧标注眼睑、颊颏和侧脸曲线，预定容差。超差先检查参考和投影，按需用 face-adjust 修形。')
     if phase==3:
         print('新发型先问用户是否用 Tripo + HairMesh，已有明确选择不重问。读 hair/SKILL.md，依次检查 --through hair-route、hair-sample、hair。')
     print('已核对记录至',a.through,LABELS[phase] if type(phase)==int else phase,'。内容、审美、独立评审和实机状态须另核。')

@@ -13,7 +13,10 @@
 ~~~text
 python dream.py face-base --out Hero/HeadTrial --set eye_height -0.2 --set face_width 0.15
 python dream.py face-base --input Hero/HeadTrial/Face.blend --out Hero/qa/head-final
+python dream.py face-adjust --input Hero/HeadTrial/Face.blend --plan Hero/cheek.json --out Hero/qa/cheek01
 ~~~
+
+需要精修时，按[局部调点](skills/dream-blender-anime-head/references/shape.md)准备 cheek.json。助手对照画面选择控制点和保护区，face-adjust 在副本上加独立键并复开核对。正式人形需比较眼睑、颊颏及侧脸曲线，保留修改前后实拍，终版重新量测。工具不能根据一张图自动确定三维点位，也不能代替审美判断。
 
 > $dream-blender-anime-character 用项目现有资料制作这个游戏角色。
 

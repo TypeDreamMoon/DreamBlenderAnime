@@ -95,7 +95,7 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
     view['ignore']='ref.png'
     run(root,'ignored',spec,False)
     sys.path.insert(0,str(cli.parent))
-    from stages import FACE_VIEWS,check_comparison,check_hair,hair_template
+    from stages import FACE_VIEWS,FACE_ARCS,check_comparison,check_hair,hair_template,final_face
     from inputs import digest
 
     def reject(job):
@@ -123,9 +123,54 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
     def verify(label):
         check_comparison(root/'profile.json', root/label/'comparison.json', model_hash, 'face',files)
     # The masks are deliberately offset even though the test landmark positions agree.
+    run(root,'landmarks-only',face)
+    reject(lambda:verify('landmarks-only'))
+    for v in face['views'][:2]:
+        v['curve_limits']=dict(max_px=5,turn_deg=10)
+        for part in ('reference','candidate'):
+            v[part]['curves']={name:arc for name in FACE_ARCS[v['name']]}
+    front=face['views'][0]
+    target=front['candidate']['curves']
+    target['jaw_l']=arc[:2]+[[29,29]]+arc[3:]
+    run(root,'corner',face)
+    reject(lambda:verify('corner'))
+    target['jaw_l']=[[x,y+6] for x,y in arc]
+    run(root,'shift',face)
+    reject(lambda:verify('shift'))
+    target['jaw_l']=arc
     x=run(root,'three',face)['candidate']
     assert x['landmark_mean_px']==0 and x['iou_pct']==60
     verify('three')
+    final={'终版面部来源':'动作工程','终版面部配置':'profile.json','终版面部报告':'three/comparison.json',
+           '终版局部复查':'模拟复开对照','终版局部状态':'符合原设'}
+    files['动作工程']='stale'
+    reject(lambda:final_face(root,final,files))
+    files['动作工程']=model_hash
+    final_face(root,final,files)
+    final['终版局部状态']='返修'
+    reject(lambda:final_face(root,final,files))
+    final['终版局部状态']='返修后符合原设'
+    reject(lambda:final_face(root,final,files))
+    for v in face['views'][:2]:
+        v['before']=dict(v['candidate'],image='dark.png')
+    front['before']['image']=front['candidate']['image']
+    run(root,'same-before',face)
+    final['终版面部报告']='same-before/comparison.json'
+    reject(lambda:final_face(root,final,files))
+    for v in face['views'][:2]:
+        image=v['candidate']['image']
+        dup='prev-'+image
+        (root/dup).write_bytes((root/image).read_bytes())
+        v['before']['image']=dup
+    run(root,'no-change',face)
+    final['终版面部报告']='no-change/comparison.json'
+    reject(lambda:final_face(root,final,files))
+    front['before']['image']='dark.png'
+    run(root,'repaired',face)
+    final['终版面部报告']='repaired/comparison.json'
+    final_face(root,final,files)
+    for v in face['views'][:2]:
+        del v['before']
     html=(root/'three'/'index.html').read_text(encoding='utf8')
     assert html.count('type="range"')==3 and 'frontreference.png' in html and 'frontcandidate.png' in html
     face['views'][0]['candidate']['points']['chin']=[28,31]
