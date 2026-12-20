@@ -247,7 +247,7 @@ def install():
                  'character/references/origin.md', 'character/references/production.md', 'character/references/bases.md', 'character/tools/retopo.py', 'character/references/retopo.md',
                  'character/tools/inputs.py', 'character/references/providers.md',
                  'character/references/style.md', 'character/references/replay.md',
-                 'hair/references/card-fitting.md', 'hair/references/production.md', 'hair/references/tripo.md', 'hair/references/preserve.md',
+                 'hair/references/card-fitting.md', 'hair/references/production.md', 'hair/references/tripo.md', 'hair/references/preserve.md', 'hair/references/fit.md',
                  'character/references/compare.md', 'character/examples/compare-face.json',
                  'character/examples/compare-apose.json'):
         if not (ROOT/'skills'/('dream-blender-anime-'+path)).is_file():

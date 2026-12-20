@@ -1,4 +1,4 @@
 interface:
   display_name: "Dream · 分层制作发型"
-  short_description: "Tripo 多视图、P2 简化与精细拆件，按发流截面拟合至 HairMesh"
-  default_prompt: "请用 $dream-blender-anime-hair 按原设做头发，先问是否走 Tripo + HairMesh 完整流程，耗点前逐项确认，按真实发束拟合并给出多视图对照。"
+  short_description: "Tripo 多视图、P2 简化与精细拆件，从 H5 分区与 H1 高模直接拟合 HairMesh"
+  default_prompt: "请用 $dream-blender-anime-hair 按原设做头发，先问是否走 Tripo + HairMesh 完整流程，耗点前逐项确认，用 hair-fit 生成直出试样并给出同机位多视图对照。"
