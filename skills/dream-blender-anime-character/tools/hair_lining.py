@@ -53,6 +53,11 @@ def lining(head,high,origin,count):
         v=np.linspace(0,1,19)[:,None];w=np.linspace(-1,1,7)[None,:]
         bound=np.minimum(ends[indices]-1,74)
         bound=np.clip(bound,bound.mean()-2.,bound.mean()+2.)
+        # Preserve the fringe window and ear opening. Do not extrapolate the
+        # dense under-layer down to the ends of individual hanging fringe tips.
+        facing=np.cos(theta.mean())
+        guard=np.interp(facing,[-1.,-.50,-.16,.04,.48,.90],[2.55,2.38,1.78,1.43,1.37,1.24])
+        bound=np.minimum(bound,(guard-polar[0])/(polar[1]-polar[0]))
         s=v*(bound[None,:]-1.4*w*w)
         a=theta[None,:]+.018*(1-v)*np.sin(theta[None,:])
         r=np.column_stack([np.interp(s[:,j],np.arange(len(polar)),depth[:,k]) for j,k in enumerate(indices)])
@@ -70,7 +75,7 @@ def lining(head,high,origin,count):
     for i in range(count):
         centre=(i+.5)*(2*np.pi/count)-np.pi
         idxs=np.arange(i*6,i*6+7)%len(az)
-        end=min(1.86,(np.median(ends[idxs])-1.)*polar[1],1.33+.32*np.cos(centre)+.10*np.cos(centre*5))
+        end=min(1.86,(np.median(ends[idxs])-1.)*polar[1],1.41+.075*np.cos(centre)+.088*np.cos(centre*5))
         if end<.62:continue
         v=np.linspace(0,1,19)[:,None];w=np.linspace(-1,1,7)[None,:]
         factor=np.clip((v-.62)/.38,0,1)
@@ -86,7 +91,7 @@ def lining(head,high,origin,count):
         t=np.arccos(np.clip(rotated_z,-1,1))
         a=np.arctan2(rays[:,:,0],-rotated_y)
         r=radius_at(t,a)
-        r+=radius*(.008-.016*w*w-.038*factor**2-.02*np.exp(-(v/.10)**2))
+        r+=radius*(.011-.022*w*w-.066*factor**2-.020*np.exp(-(v/.10)**2))
         cover=directions(t,a)*r[:,:,None]+origin
         leaves.append((i+count,cover))
     return leaves
