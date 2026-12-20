@@ -44,6 +44,7 @@ import tempfile
 from inputs import digest
 import stages
 import hair_pipeline as hp
+import hair_preserve as preserve
 from PIL import Image
 
 (ROOT/'.tmp').mkdir(exist_ok=True)
@@ -116,6 +117,28 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
             name=tag+('.glb' if i<=4 else '.blend')
             (root/name).write_bytes(b'BLENDER-mock-'+tag.encode())
             item['产物']=name
+        if i==3:
+            save()
+            reject(lambda:run(tag))
+            # Exercise the offline gate, not Blender. Real geometry is covered by hair_preserve.py.
+            region=dict(name='back-hair',view='back',box=[.25,.25,.75,.75])
+            config=dict(models={k:dict(path=steps[k]['产物'],mm_per_unit=1000) for k in ('H1','H2','H3')},
+                        limits=dict(tolerance_mm=2,max_over_pct=10,max_silhouette_pct=5,surface_p95_mm=3),
+                        resolution=64,samples=1000,regions=[region])
+            item.update(保形配置=write('preserve-profile.json',config),保形报告='preserve.json',保护区与容差依据='本地测试后发')
+            verification=dict(schema='dream-hair-preserve/1',models={k:digest(root/v['path']) for k,v in config['models'].items()},
+                profile_sha256=digest(root/item['保形配置']),limits=config['limits'],resolution=64,
+                samples=1000,comparisons={},failures=[],viewer_sha256=digest(root/write('index.html',{})))
+            metrics=dict(shared=100,lost_pct=0,bulge_pct=0,silhouette_pct=0,p95_mm=0)
+            for a,b in preserve.pairs(config):
+                row=verification['comparisons'][a+'-'+b]=dict(
+                    views={},surface={x+'_to_'+y:dict(p95_mm=0) for x,y in ((a,b),(b,a))},
+                    regions={'back-hair':dict(metrics,view='back',box_px=[16,16,48,48])})
+                for angle in preserve.VIEWS:
+                    file=f'{a}-{b}-{angle}.png'
+                    (root/file).write_bytes((root/'2.png').read_bytes())
+                    row['views'][angle]=dict(metrics,map=file,sha256=digest(root/file))
+            write(item['保形报告'],verification)
         if i==5:
             doc=dict(schema='dream-hair-sections/1',model_sha256=digest(root/name),flows=sections)
             item['截面报告']=write('cuts.json',doc)
@@ -152,6 +175,15 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
         altered=copy.deepcopy(plan)
         altered['Tripo流程'][tag][field]=bad
         reject(lambda:stages.check_hair(root,altered,4,set(),set(),{}))
+    defect=verification['comparisons']['H1-H3']['regions']['back-hair']
+    defect['lost_pct']=30
+    write('preserve.json',verification)
+    assert '保形超限' in cli(*args,'--before','H4',ok=False)
+    reject(lambda:run('H3'))
+    reject(lambda:run('hair'))
+    defect['lost_pct']=0
+    write('preserve.json',verification)
+    run('H3')
     steps['H2'].update(来源='复用已有',授权状态='',用户答复依据='')
     save()
     run('hair')

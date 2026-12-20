@@ -24,6 +24,8 @@ def template():
             entry['视图']={'front':'','left':'','right':'','back':''}
         else:
             entry['产物']=''
+        if i==3:
+            entry.update(保形配置='',保形报告='',保护区与容差依据='')
         if i==5:
             entry['截面报告']=''
         if i in (6,7):
@@ -149,6 +151,11 @@ def check(root,record,phase,excluded,pictures,files,before=False):
         if i!=6:
             board=relative_file(root,item['对照图'])
             files[tag+'对照']=evidence(board,tag,'image',excluded,pictures)
+        if i==3:
+            from hair_preserve import verify
+            if not all(meaningful(item.get(k)) for k in ('保形配置','保形报告','保护区与容差依据')):
+                raise ValueError('H3 需用 hair-preserve 核对高模、简化与修复版。先标保护区，再量测和复核')
+            verify(root,item,files,read)
         if i==5:
             sections=relative_file(root,item['截面报告'])
             flows=check_sections(read(sections),value)
@@ -163,6 +170,8 @@ def check(root,record,phase,excluded,pictures,files,before=False):
                 sample=mapping
             elif set(mapping)!=flows or any(not set(ids)<=set(mapping[k]) for k,ids in sample.items()):
                 raise ValueError('H7 全头需覆盖各发流并保留已验证小样，改版先更新小样')
+    if last=='H2':
+        print('H3 先核对高模保形。用 hair-preserve 比较 H1、H2、H3，超差先返修，不上传。')
     if last in ('H0','H1','H3'):
         next_step=STEPS[STEPS.index(last)+1]
         print(f'下一步 {next_step} {CLOUD[next_step]}。复用已有成果或先问用户积分与上传范围，'
