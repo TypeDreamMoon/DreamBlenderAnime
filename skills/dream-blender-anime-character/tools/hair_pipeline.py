@@ -2,6 +2,7 @@
 import hashlib
 import json
 import math
+import zipfile
 
 from inputs import digest,relative_file
 
@@ -29,7 +30,9 @@ def template():
         if i==5:
             entry['截面报告']=''
         if i in (6,7):
-            entry['发片对应']={}
+            entry.update(发片对应={},补片依据={},控制网='')
+        if i in (7,8):
+            entry['输入控制网SHA256']=''
         if i not in (0,6,9):
             entry['对照图']=''
         entry[NOTES[i]]=''
@@ -80,6 +83,33 @@ def check_sections(report,model):
     return set(flows)
 
 
+def check_grids(path,names,frozen=None):
+    """Compare pre-conversion grids in a single head-local frame, without executing project code."""
+    try:
+        import numpy as np
+    except ImportError as exc:
+        raise ValueError('核对发片控制网需 NumPy，先核对可用环境与安装授权') from exc
+    if path.suffix.lower()!='.npz' or not zipfile.is_zipfile(path):
+        raise ValueError('需转原生前逐片保存的 .npz 控制网')
+    result={}
+    try:
+        with np.load(path,allow_pickle=False) as grids:
+            if len(grids.files)!=len(names) or set(grids.files)!=names:
+                raise ValueError('控制网须逐片对应发片名与有依据的补片，不能重名、漏片或多片')
+            for key in sorted(names):
+                points=grids[key]
+                if (not isinstance(points,np.ndarray) or points.ndim!=3 or points.shape[2]!=3
+                        or min(points.shape[:2])<2 or points.dtype.kind!='f' or not np.isfinite(points).all()):
+                    raise ValueError(f'{key} 控制网应为有限浮点坐标，按根梢行、横向列、XYZ 保存')
+                result[key]=points
+    except (zipfile.BadZipFile,EOFError) as exc:
+        raise ValueError('发片控制网文件损坏') from exc
+    for key,points in (frozen or {}).items():
+        if key not in result or not np.array_equal(points,result[key]):
+            raise ValueError(f'H7 小样控制点已变化或丢失 {key}，先恢复原片或回 H6 复核新版')
+    return result
+
+
 def check_native(data):
     if data.get('app')!='anime-hair-modeler' or not data.get('roots'):
         raise ValueError('H8 需真实原生 .hairmesh 工程，检查插件格式与版本')
@@ -104,6 +134,8 @@ def check(root,record,phase,excluded,pictures,files,before=False):
             raise ValueError(f'缺少 {tag} {NOTES[i]}。用 stage --hair-template 补 Tripo流程')
         if i and item.get('输入SHA256')!=files[STEPS[i-1]]:
             raise ValueError(f'{tag} 输入与前一步不符，先核对版本和授权。预期 {files[STEPS[i-1]]}')
+        if i in (7,8) and item.get('输入控制网SHA256')!=files[STEPS[i-1]+'控制网']:
+            raise ValueError(f'{tag} 上一步发片控制网已变化或未锁定，请重核小样与转换来源')
         if tag in CLOUD:
             cloud(tag,item,before and tag==last,meaningful)
             if before and tag==last:
@@ -166,10 +198,28 @@ def check(root,record,phase,excluded,pictures,files,before=False):
                     or any(not isinstance(ids,list) or not ids or not all(map(meaningful,ids))
                            for ids in mapping.values())):
                 raise ValueError(f'{tag} 请按真实发流编号列出对应发片名')
+            mapped={key for ids in mapping.values() for key in ids}
+            extra=item.get('补片依据',{})
+            if (not isinstance(extra,dict) or mapped.intersection(extra)
+                    or any(not meaningful(k) or not meaningful(v) for k,v in extra.items())):
+                raise ValueError(f'{tag} 额外补片须单列名称和设计依据，不与已映射发片重复')
+            if not meaningful(item.get('控制网')):
+                raise ValueError(f'{tag} 缺少普通开放发片控制网，先保存逐片 .npz 再核对')
+            grid_path=relative_file(root,item['控制网'])
+            if i==7 and grid_path==relative_file(root,steps['H6']['控制网']):
+                raise ValueError('H6 小样和 H7 全头须各自留存控制网')
+            files[tag+'控制网']=digest(grid_path)
+            grids=check_grids(grid_path,mapped.union(extra),None if i==6 else frozen)
             if i==6:
-                sample=mapping
+                sample,frozen=mapping,grids
             elif set(mapping)!=flows or any(not set(ids)<=set(mapping[k]) for k,ids in sample.items()):
                 raise ValueError('H7 全头需覆盖各发流并保留已验证小样，改版先更新小样')
+    if last=='H5':
+        print('H6 先按 H1 体积与 H5 截面做普通开放发片小样。hair-fit 直出仅作辅助。')
+    if last=='H6':
+        print('H7 直接保留小样控制网，分层补齐主次束、内层和细梢，复查交接和留白。')
+    if last=='H7':
+        print('H8 从通过的全头发片转原生，分开复查高模到发片、发片到原生求值面的差异。')
     if last=='H2':
         print('H3 先核对高模保形。用 hair-preserve 比较 H1、H2、H3，超差先返修，不上传。')
     if last in ('H0','H1','H3'):

@@ -40,6 +40,7 @@ import copy
 import json
 import subprocess
 import tempfile
+import numpy as np
 
 from inputs import digest
 import stages
@@ -89,6 +90,9 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
     del local['Tripo流程']
     reject(lambda:stages.check_hair(root,local,4,set(),set(),{}))
     reject(lambda:stages.check_hair(root,local,'hair-sample',set(),set(),{}))
+    sheet=np.array([[[0.,0,0],[1,0,0]],[[0,0,1],[1,0,1]]])
+    pilot={'片一':sheet,'内衬':sheet+[0,-1,0]}
+    full={**pilot,'片二':sheet+[1,0,0]}
     for i,tag in enumerate(hp.STEPS):
         item=steps[tag]
         item.update(结论='可继续')
@@ -142,6 +146,11 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
         if i==5:
             doc=dict(schema='dream-hair-sections/1',model_sha256=digest(root/name),flows=sections)
             item['截面报告']=write('cuts.json',doc)
+        if i in (6,7):
+            item.update(控制网=tag+'.npz',补片依据={'内衬':'发缝下局部遮光'})
+            np.savez(root/item['控制网'],**(pilot if i==6 else full))
+        if i in (7,8):
+            item['输入控制网SHA256']=hashes[hp.STEPS[i-1]+'控制网']
         if i==6:
             item['发片对应']={'8':['片一']}
         if i==7:
@@ -171,10 +180,22 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
     for tag,field,bad in [('H2','授权状态','待答复'),('H3','产物','H2.glb'),('H4','输入SHA256',hashes['H1']),
                           ('H4','任务记录','offline-H1'),('H5','结论','返修'),('H6','发片对应',{'10':['虚构']}),
                           ('H7','发片对应',{'8':['片一']}),('H7','发片对应',{'8':['丢弃小样'],'9':['片二']}),
+                          ('H6','控制网',''),('H7','控制网','H6.npz'),('H7','输入控制网SHA256','old'),('H7','补片依据',{}),
+                          ('H7','补片依据',{'片二':'重复来源'}),('H8','输入控制网SHA256','old'),
                           ('H8','产物','H7.blend'),('H9','产物','H6.blend')]:
         altered=copy.deepcopy(plan)
         altered['Tripo流程'][tag][field]=bad
         reject(lambda:stages.check_hair(root,altered,4,set(),set(),{}))
+    # Preserve names but move a point, reverse the order or change a support sheet.
+    original=(root/'H7.npz').read_bytes()
+    moved=sheet.copy()
+    moved[0,0,1]+=.001
+    for grids in [dict(full,片一=moved),dict(full,片一=sheet[::-1]),dict(full,片一=sheet[:1]),
+                  dict(full,片一=sheet*np.nan),dict(full,片一=sheet.astype(object)),dict(full,内衬=moved)]:
+        np.savez(root/'H7.npz',**grids)
+        reject(lambda:run('H7'))
+    (root/'H7.npz').write_bytes(original)
+    run('H8')
     defect=verification['comparisons']['H1-H3']['regions']['back-hair']
     defect['lost_pct']=30
     write('preserve.json',verification)
@@ -198,4 +219,4 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.tmp') as tmp:
     reject(lambda:run('H8'))
     (root/'H3.glb').write_bytes(b'different repaired geometry')
     reject(lambda:run('H4'))
-print('H0-H9, charge prompts, stale input, native references and route checks passed')
+print('H0-H9, charge prompts, frozen grids, stale input, native references and route checks passed')
